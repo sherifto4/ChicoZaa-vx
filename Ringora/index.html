@@ -1,1 +1,1490 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>رينجورا Ringora</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#07141f">
+<meta name="author" content="sherifto">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen puzzle game. Menu, level map and board are full-height screens stacked in one column;
+   the board screen is header / progress / canvas / toolbar. Night-glass UI, jewel-toned tubes, gold clasps. */
+:root{
+  --ink:#07141f; --surface:rgba(255,255,255,.07); --surface-2:rgba(255,255,255,.13);
+  --line:rgba(255,255,255,.17); --text:#f4f7ff; --muted:#a9b8d6;
+  --gold:#ffcf5a; --gold-d:#b8710a; --mint:#46f0b4; --rose:#ff5d73;
+  --w1:#12384a; --w2:#07141f; --wa:#2dd4bf;
+  --f-display:'Baloo Bhaijaan 2','Cairo','Segoe UI',Tahoma,'Noto Sans Arabic','DejaVu Sans',sans-serif;
+  --f-body:'Tajawal','Segoe UI',Tahoma,'Noto Sans Arabic','DejaVu Sans',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(130% 90% at 50% -10%,var(--w1) 0%,var(--w2) 72%),var(--w2);
+  color:var(--text);font-family:var(--f-body);font-size:16px;overflow:hidden;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+.ic{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.fill{fill:currentColor;stroke:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
+#app{position:relative;height:100%;width:100%;max-width:560px;margin:0 auto;overflow:hidden}
+.screen{
+  position:absolute;inset:0;display:none;flex-direction:column;gap:10px;
+  padding-top:10px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.screen.active{display:flex;animation:scr .28s ease-out}
+@keyframes scr{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- shared bits ---------- */
+.icon-btn{width:46px;height:46px;border-radius:15px;border:1px solid var(--line);background:var(--surface);
+  display:grid;place-items:center;font-size:20px;backdrop-filter:blur(8px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.chip{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:99px;
+  background:var(--surface);border:1px solid var(--line);font:700 17px var(--f-display);font-variant-numeric:tabular-nums}
+.chip .ic{color:var(--mint)}
+.btn{min-height:52px;padding:8px 20px;border-radius:18px;border:1px solid var(--line);background:var(--surface-2);
+  font:700 18px var(--f-display);display:flex;align-items:center;justify-content:center;gap:10px;backdrop-filter:blur(8px);
+  box-shadow:0 4px 0 rgba(0,0,0,.28);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.btn small{display:block;font:500 13px var(--f-body);opacity:.85}
+.btn.primary{background:linear-gradient(180deg,#ffe58a,#ffb82e);color:#3a2300;border:0;
+  box-shadow:0 5px 0 var(--gold-d),0 14px 30px rgba(255,170,30,.32)}
+.btn.primary:active{box-shadow:0 2px 0 var(--gold-d),0 6px 14px rgba(255,170,30,.3)}
+.btn.big{min-height:74px;font-size:26px;border-radius:24px;flex-direction:column;gap:0;line-height:1.1}
+.btn.big small{font-size:15px;font-weight:700;opacity:.75}
+.btn.mint{background:linear-gradient(180deg,#9bf3d3,#2fcf9e);color:#04352a;border:0;box-shadow:0 4px 0 #168564}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+
+/* ---------- menu ---------- */
+#s-menu{padding-bottom:max(22px,env(safe-area-inset-bottom,0px))}
+#menuCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.topbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+.topbar .grp{display:flex;gap:8px;align-items:center}
+.brand{position:relative;margin-top:auto;text-align:center;z-index:2;padding-bottom:6px}
+.logo-ar{font:800 clamp(58px,19vw,92px)/.95 var(--f-display);
+  background:linear-gradient(180deg,#fff 8%,#ffe9a8 45%,var(--gold) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 5px 0 rgba(0,0,0,.28)) drop-shadow(0 0 28px rgba(255,200,80,.25))}
+.logo-en{font:700 15px var(--f-display);letter-spacing:.62em;margin-top:4px;padding-inline-start:.62em;color:var(--wa);text-transform:uppercase}
+.tag{margin:12px 0 0;font:500 17px var(--f-body);color:var(--muted)}
+.menu-actions{position:relative;z-index:2;display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.btn .sub{font:600 12px var(--f-body);color:var(--mint);display:block}
+.btn.daily{flex-direction:column;gap:0;line-height:1.15}
+.btn.daily.done .sub{color:var(--muted)}
+
+/* ---------- level map ---------- */
+.page-h{display:flex;align-items:center;gap:12px}
+.page-h h2{margin:0;font:800 26px var(--f-display);flex:1}
+.lvl-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px;scrollbar-width:none}
+.lvl-scroll::-webkit-scrollbar{display:none}
+.world-h{display:flex;align-items:center;gap:10px;margin:18px 2px 10px;font:700 15px var(--f-display);color:var(--muted)}
+.world-h::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c,var(--wa));box-shadow:0 0 14px var(--c,var(--wa))}
+.world-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.world-h em{font:700 11px var(--f-body);font-style:normal;color:#3a2300;background:linear-gradient(180deg,#ffe58a,#ffb82e);padding:2px 8px;border-radius:999px;letter-spacing:.02em}
+.lvl.mst:not(.cur):not(.lock){border-color:rgba(255,207,90,.45);box-shadow:inset 0 0 0 1px rgba(255,207,90,.12)}
+[hidden]{display:none!important}
+.lvl-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.lvl{aspect-ratio:1/1.05;border-radius:16px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;font:800 20px var(--f-display);position:relative;font-variant-numeric:tabular-nums}
+.lvl .st{display:flex;gap:1px;height:10px}
+.lvl .st svg{width:10px;height:10px;fill:rgba(255,255,255,.2)}
+.lvl .st svg.on{fill:var(--gold)}
+.lvl.cur{background:linear-gradient(180deg,#ffe58a,#ffb82e);color:#3a2300;border:0;box-shadow:0 4px 0 var(--gold-d)}
+.lvl.cur .st svg{fill:rgba(58,35,0,.25)}
+.lvl.cur .st svg.on{fill:#3a2300}
+.lvl.lock{opacity:.45;color:var(--muted)}
+.lvl.lock .ic{width:18px;height:18px}
+
+/* ---------- game ---------- */
+.hud{display:flex;align-items:center;gap:10px}
+.hud-title{flex:1;text-align:center;line-height:1.1;min-width:0}
+.hud-title b{display:block;font:800 22px var(--f-display)}
+.hud-title span{font:500 12px var(--f-body);color:var(--wa);letter-spacing:.02em}
+.statbar{display:flex;align-items:center;gap:12px}
+.prog{position:relative;flex:1;height:26px;border-radius:99px;background:rgba(0,0,0,.32);border:1px solid var(--line);overflow:hidden}
+.prog i{position:absolute;inset:0 auto 0 0;right:0;left:auto;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--mint),#b9ff7a 60%,var(--gold));transition:width .5s cubic-bezier(.2,.9,.3,1);
+  box-shadow:0 0 16px rgba(70,240,180,.5)}
+.prog span{position:absolute;inset:0;display:grid;place-items:center;font:700 13px var(--f-display);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.moves{display:flex;align-items:center;gap:8px;font:700 15px var(--f-display);white-space:nowrap}
+.moves b{font-size:20px;font-variant-numeric:tabular-nums;min-width:1.2ch;text-align:center}
+.stars{display:flex;gap:2px}
+.stars svg{width:17px;height:17px;fill:var(--gold);transition:fill .3s,transform .3s}
+.stars svg.off{fill:rgba(255,255,255,.2);transform:scale(.85)}
+.tip{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:16px;background:rgba(0,0,0,.3);border:1px solid var(--line);
+  font:500 15px/1.5 var(--f-body);transition:opacity .4s}
+.tip .ic{color:var(--gold);width:22px;height:22px}
+.tip.dim{opacity:.6}
+.board{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.combo{position:absolute;left:50%;top:14%;white-space:nowrap;font:800 40px var(--f-display);color:#fff;
+  text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 26px var(--gold);animation:combo 1.05s ease-out forwards}
+@keyframes combo{0%{opacity:0;transform:translate(-50%,12px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.18)}70%{opacity:1;transform:translate(-50%,-14px) scale(1)}100%{opacity:0;transform:translate(-50%,-38px) scale(1)}}
+.keyhint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:9px 16px;border-radius:99px;background:rgba(255,207,90,.16);
+  border:1px solid rgba(255,207,90,.6);color:#ffe9a8;font:600 14px var(--f-body);white-space:nowrap}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:2px}
+.tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;font:600 13px var(--f-body);color:var(--text)}
+.tool .ico{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;font-size:25px;
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid var(--line);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.tool:active .ico{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.tool.hint .ico{background:linear-gradient(180deg,#ffe58a,#ffb82e);color:#4a2a00;border-color:#ffd56a}
+.tool.key .ico{background:linear-gradient(180deg,#9bf3d3,#2fcf9e);color:#04352a;border-color:#7bf0c6}
+.tool.on .ico{outline:3px solid var(--gold);outline-offset:3px}
+.tool .badge{position:absolute;top:-5px;right:calc(50% - 38px);min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:var(--rose);color:#fff;
+  font:800 13px/23px var(--f-display);text-align:center;border:2px solid var(--w2)}
+.tool .badge.zero{background:#5b6b86}
+.tool[disabled]{opacity:.45}
+
+/* ---------- modals ---------- */
+.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,8,16,.66);backdrop-filter:blur(6px);
+  z-index:30;padding:16px}
+.modal.open{display:flex;animation:fade .22s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-width:400px;max-height:100%;overflow:auto;background:linear-gradient(180deg,#1c2b47,#111b2f);border:1px solid var(--line);
+  border-radius:30px;padding:24px 20px 20px;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:rise .35s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font:800 30px var(--f-display);text-align:center}
+.sheet .sub{margin:0 0 14px;text-align:center;color:var(--muted);font-size:15px}
+.win-stars{display:flex;justify-content:center;gap:8px;margin:6px 0 10px}
+.win-stars svg{width:62px;height:62px;fill:rgba(255,255,255,.15);transform:scale(.6)}
+.win-stars svg.on{fill:var(--gold);filter:drop-shadow(0 0 14px rgba(255,200,60,.65));animation:starpop .55s cubic-bezier(.2,1.6,.4,1) forwards;animation-delay:calc(var(--i)*.22s + .15s)}
+.win-stars svg:nth-child(2){margin-top:-10px}
+.win-stars svg.off{transform:scale(.8)}
+@keyframes starpop{0%{transform:scale(.2) rotate(-40deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.stats{display:flex;gap:10px;margin-bottom:12px}
+.stat{flex:1;padding:10px;border-radius:16px;background:rgba(0,0,0,.28);text-align:center}
+.stat b{display:block;font:800 24px var(--f-display);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px;min-height:40px}
+.rw{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:rgba(70,240,180,.12);border:1px solid rgba(70,240,180,.4);
+  font:800 17px var(--f-display);color:#b6ffe3}
+.rw.gold{background:rgba(255,207,90,.14);border-color:rgba(255,207,90,.5);color:#ffe9a8}
+.stack{display:flex;flex-direction:column;gap:10px}
+.set-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font:700 18px var(--f-display)}
+.set-row:last-of-type{border-bottom:0}
+.set-row .ic{color:var(--wa)}
+.set-row .lbl{flex:1}
+.sw{width:56px;height:32px;border-radius:99px;background:rgba(255,255,255,.18);border:0;position:relative;transition:background .2s;flex:none;padding:0}
+.sw::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.sw[aria-checked="true"]{background:var(--mint)}
+.sw[aria-checked="true"]::after{transform:translateX(-24px)}
+.shop-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:rgba(0,0,0,.26);border:1px solid var(--line)}
+.shop-item .ico{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:24px;flex:none}
+.shop-item .ico.h{background:linear-gradient(180deg,#ffe58a,#ffb82e);color:#4a2a00}
+.shop-item .ico.k{background:linear-gradient(180deg,#9bf3d3,#2fcf9e);color:#04352a}
+.shop-item .info{flex:1;min-width:0;font:700 17px var(--f-display)}
+.shop-item .info small{display:block;font:500 13px var(--f-body);color:var(--muted)}
+.shop-item .buy{min-height:44px;padding:6px 14px;font-size:17px;border-radius:14px}
+.link-btn{background:none;border:0;color:var(--muted);font:600 15px var(--f-body);padding:10px;text-decoration:underline;text-underline-offset:4px}
+.link-btn.danger{color:#ff9aa8}
+.credit{margin:14px 0 0;text-align:center;font:500 13px var(--f-body);color:var(--muted);opacity:.8;letter-spacing:.02em}
+.credit bdi{font-family:var(--f-body);font-weight:700;color:var(--gold)}
+
+#toast{position:absolute;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 96px);transform:translate(-50%,16px);max-width:calc(100% - 32px);
+  padding:11px 18px;border-radius:16px;background:rgba(8,14,26,.92);border:1px solid var(--line);font:600 15px/1.45 var(--f-body);text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-height:640px){
+  .tool .ico{width:50px;height:50px;font-size:22px}.btn.big{min-height:62px}.logo-ar{font-size:clamp(48px,15vw,72px)}.tag{margin-top:6px}.menu-actions{margin-top:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .screen.active,.modal.open,.sheet{animation:none}.prog i{transition:none}
+}
+
+</style>
+
+<div id="app" dir="rtl" lang="ar">
+
+  <!-- القائمة الرئيسية -->
+  <main id="s-menu" class="screen active">
+    <canvas id="menuCv" aria-hidden="true"></canvas>
+    <div class="topbar">
+      <div class="grp">
+        <button class="icon-btn" id="m-settings" aria-label="الإعدادات"><span data-ic="sliders"></span></button>
+        <button class="icon-btn" id="m-shop" aria-label="المتجر"><span data-ic="bag"></span></button>
+      </div>
+      <div class="chip" aria-label="الجواهر"><span data-ic="gem"></span><b id="m-gems">0</b></div>
+    </div>
+    <div class="brand">
+      <div class="logo-ar">رينجورا</div>
+      <div class="logo-en">Ringora</div>
+      <p class="tag">فُكّ الحلقات. شغّل عقلك.</p>
+    </div>
+    <div class="menu-actions">
+      <button class="btn primary big" id="m-play"><span>العب</span><small id="m-play-sub">المستوى 1</small></button>
+      <div class="row">
+        <button class="btn" id="m-levels"><span data-ic="grid"></span>المستويات</button>
+        <button class="btn daily" id="m-daily"><span>تحدي اليوم</span><span class="sub" id="m-daily-sub">جائزة 40 جوهرة</span></button>
+      </div>
+      <p class="credit">تطوير <bdi dir="ltr">sherifto</bdi></p>
+    </div>
+  </main>
+
+  <!-- خريطة المستويات -->
+  <section id="s-levels" class="screen">
+    <div class="page-h">
+      <button class="icon-btn" id="l-back" aria-label="رجوع"><span data-ic="back"></span></button>
+      <h2>المستويات</h2>
+      <div class="chip" aria-label="النجوم"><span data-ic="star" class="gold"></span><b id="l-stars">0</b></div>
+    </div>
+    <div class="lvl-scroll" id="l-scroll"></div>
+  </section>
+
+  <!-- اللعب -->
+  <section id="s-game" class="screen">
+    <header class="hud">
+      <button class="icon-btn" id="g-back" aria-label="القائمة"><span data-ic="back"></span></button>
+      <div class="hud-title"><b id="g-title">المستوى 1</b><span id="g-world"></span></div>
+      <div class="chip" aria-label="الجواهر"><span data-ic="gem"></span><b id="g-gems">0</b></div>
+    </header>
+    <div class="statbar">
+      <div class="prog" role="progressbar" aria-label="الحلقات المحررة"><i id="g-prog"></i><span id="g-left"></span></div>
+      <div class="moves"><b id="g-moves">0</b><span>حركة</span>
+        <span class="stars" id="g-stars" aria-label="تقييم النجوم"></span></div>
+    </div>
+    <div class="tip" id="g-tip" hidden><span data-ic="spark"></span><span id="g-tip-t"></span></div>
+    <div class="board" id="board">
+      <canvas id="cv" role="img" aria-label="لوحة اللعب"></canvas>
+      <div id="fx"></div>
+      <div class="keyhint" id="keyHint" hidden>اختر الحلقة التي تريد فتحها بالمفتاح</div>
+    </div>
+    <footer class="tools">
+      <button class="tool" id="t-undo"><span class="ico"><span data-ic="undo"></span></span>تراجع</button>
+      <button class="tool hint" id="t-hint"><span class="ico"><span data-ic="bulb"></span></span>تلميح<i class="badge" id="b-hint">0</i></button>
+      <button class="tool key" id="t-key"><span class="ico"><span data-ic="key"></span></span>مفتاح<i class="badge" id="b-key">0</i></button>
+      <button class="tool" id="t-reset"><span class="ico"><span data-ic="redo"></span></span>إعادة</button>
+    </footer>
+  </section>
+
+  <!-- نافذة الفوز -->
+  <div class="modal" id="m-win" role="dialog" aria-modal="true" aria-labelledby="w-title">
+    <div class="sheet">
+      <h3 id="w-title">أحسنت!</h3>
+      <p class="sub" id="w-sub">المستوى مكتمل</p>
+      <div class="win-stars" id="w-stars"></div>
+      <div class="stats">
+        <div class="stat"><b id="w-moves">0</b><span>حركاتك</span></div>
+        <div class="stat"><b id="w-par">0</b><span>الأفضل</span></div>
+      </div>
+      <div class="rewards" id="w-rewards"></div>
+      <div class="stack">
+        <button class="btn primary" id="w-next">المستوى التالي</button>
+        <div class="row">
+          <button class="btn" id="w-again">أعد المحاولة</button>
+          <button class="btn" id="w-menu">القائمة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- الإعدادات -->
+  <div class="modal" id="m-set" role="dialog" aria-modal="true" aria-labelledby="s-title">
+    <div class="sheet">
+      <h3 id="s-title">الإعدادات</h3>
+      <p class="sub">يُحفظ تقدمك على هذا الجهاز تلقائياً</p>
+      <div class="set-row"><span data-ic="sound"></span><span class="lbl">الصوت</span><button class="sw" id="sw-sound" role="switch" aria-checked="true" aria-label="الصوت"></button></div>
+      <div class="set-row"><span data-ic="vibe"></span><span class="lbl">الاهتزاز</span><button class="sw" id="sw-vibe" role="switch" aria-checked="true" aria-label="الاهتزاز"></button></div>
+      <div class="set-row"><span data-ic="spark"></span><span class="lbl">المؤثرات البصرية</span><button class="sw" id="sw-fx" role="switch" aria-checked="true" aria-label="المؤثرات البصرية"></button></div>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn primary" id="s-close">تم</button>
+        <button class="link-btn danger" id="s-reset">إعادة ضبط التقدم</button>
+      </div>
+      <p class="credit">المطوّر: <bdi dir="ltr">sherifto</bdi> · رينجورا 1.0</p>
+    </div>
+  </div>
+
+  <!-- المتجر -->
+  <div class="modal" id="m-shop-m" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="sheet">
+      <h3 id="sh-title">المتجر</h3>
+      <p class="sub">رصيدك: <b id="sh-gems">0</b> جوهرة</p>
+      <div class="stack">
+        <div class="shop-item"><span class="ico h"><span data-ic="bulb"></span></span><div class="info">3 تلميحات<small>يدلّك على الحركة التالية</small></div>
+          <button class="btn mint buy" id="buy-hint"><span data-ic="gem"></span>30</button></div>
+        <div class="shop-item"><span class="ico k"><span data-ic="key"></span></span><div class="info">مفتاح ذهبي<small>يحرر أي حلقة فوراً</small></div>
+          <button class="btn mint buy" id="buy-key"><span data-ic="gem"></span>45</button></div>
+        <button class="btn" id="sh-close">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+const STEPS = 12;                       // one step = 30 degrees
+const TAU = Math.PI * 2;
+const mod = (a, n) => ((a % n) + n) % n;
+const cdist = (a, b) => { const d = mod(a - b, STEPS); return Math.min(d, STEPS - d); };
+
+function rngFrom(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const HEX_N = [[2, 0], [-2, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+const SQ_N = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const SQRT3_2 = 0.8660254037844386;
+
+function cellPos(lat, cx, cy) {
+  return lat === 'hex' ? { x: cx / 2, y: cy * SQRT3_2 } : { x: cx, y: cy };
+}
+function stepOf(dx, dy) {
+  return mod(Math.round(Math.atan2(dy, dx) * 180 / Math.PI / 30), STEPS);
+}
+
+/* spec: {lattice, rings:[{cx,cy,gap(0|1|2),twin,locked,o,color}], links:[{a,b,type}]} */
+function buildLevel(spec) {
+  const rings = spec.rings.map(r => {
+    const p = cellPos(spec.lattice, r.cx, r.cy);
+    return { cx: r.cx, cy: r.cy, x: p.x, y: p.y, gap: r.gap | 0, twin: !!r.twin, locked: !!r.locked, o: r.o | 0, color: r.color | 0 };
+  });
+  const links = spec.links.map(l => {
+    const A = rings[l.a], B = rings[l.b];
+    return { a: l.a, b: l.b, type: l.type, sa: stepOf(B.x - A.x, B.y - A.y), sb: stepOf(A.x - B.x, A.y - B.y) };
+  });
+  return { lattice: spec.lattice, rings, links, no: spec.no || 0, par: 0, tip: spec.tip || '', world: spec.world || 0 };
+}
+
+class Engine {
+  constructor(level) {
+    this.L = level;
+    this.n = level.rings.length;
+    this.o = level.rings.map(r => r.o);
+    this.alive = new Array(this.n).fill(true);
+    this.locked = level.rings.map(r => r.locked);
+    this.adj = Array.from({ length: this.n }, () => []);
+    level.links.forEach((l, k) => { this.adj[l.a].push(k); this.adj[l.b].push(k); });
+  }
+  clone() {
+    const e = Object.create(Engine.prototype);
+    e.L = this.L; e.n = this.n; e.adj = this.adj;
+    e.o = this.o.slice(); e.alive = this.alive.slice(); e.locked = this.locked.slice();
+    return e;
+  }
+  aliveCount() { let c = 0; for (let i = 0; i < this.n; i++) if (this.alive[i]) c++; return c; }
+  covers(i, step, ori) {
+    const R = this.L.rings[i];
+    if (!R.gap) return false;
+    const o = ori === undefined ? this.o[i] : ori;
+    const tol = R.gap === 2 ? 1 : 0;
+    if (cdist(o, step) <= tol) return true;
+    return R.twin && cdist(o + 6, step) <= tol;
+  }
+  linkOpen(k) {
+    const l = this.L.links[k];
+    return this.covers(l.a, l.sa) || this.covers(l.b, l.sb);
+  }
+  removable(i) {
+    if (!this.alive[i]) return false;
+    for (const k of this.adj[i]) {
+      const l = this.L.links[k];
+      if (l.type !== 'hook') continue;
+      const other = l.a === i ? l.b : l.a;
+      if (!this.alive[other]) continue;
+      if (!this.linkOpen(k)) return false;
+    }
+    return true;
+  }
+  /* gear component of ring r: sign = +1 same direction as r, -1 opposite */
+  comp(r) {
+    const sign = new Map([[r, 1]]);
+    const q = [r];
+    let locked = this.locked[r], conflict = false;
+    while (q.length) {
+      const u = q.pop();
+      for (const k of this.adj[u]) {
+        const l = this.L.links[k];
+        if (l.type !== 'gear') continue;
+        const v = l.a === u ? l.b : l.a;
+        if (!this.alive[v]) continue;
+        const sv = -sign.get(u);
+        if (sign.has(v)) { if (sign.get(v) !== sv) conflict = true; }
+        else { sign.set(v, sv); q.push(v); if (this.locked[v]) locked = true; }
+      }
+    }
+    return { sign, locked, conflict };
+  }
+  _unlock(list) {
+    const u = [];
+    for (const i of list) {
+      for (const k of this.adj[i]) {
+        const l = this.L.links[k];
+        const v = l.a === i ? l.b : l.a;
+        if (this.alive[v] && this.locked[v] && this.L.rings[v].gap > 0) { this.locked[v] = false; u.push(v); }
+      }
+    }
+    return u;
+  }
+  cascade() {
+    const waves = [];
+    for (let guard = 0; guard < 64; guard++) {
+      const rem = [];
+      for (let i = 0; i < this.n; i++) if (this.alive[i] && this.removable(i)) rem.push(i);
+      if (!rem.length) break;
+      for (const i of rem) this.alive[i] = false;
+      waves.push({ removed: rem, unlocked: this._unlock(rem) });
+    }
+    return waves;
+  }
+  /* rotate the gear component of r by one step (dir = +1 or -1) */
+  step(r, dir) {
+    if (!this.alive[r]) return { ok: false, reason: 'gone', waves: [] };
+    const c = this.comp(r);
+    if (c.locked || c.conflict) return { ok: false, reason: 'locked', waves: [] };
+    for (const [i, s] of c.sign) this.o[i] = mod(this.o[i] + dir * s, STEPS);
+    return { ok: true, waves: this.cascade(), members: [...c.sign.keys()] };
+  }
+  forceRemove(i) {
+    if (!this.alive[i]) return [];
+    this.alive[i] = false;
+    const waves = [{ removed: [i], unlocked: this._unlock([i]), forced: true }];
+    return waves.concat(this.cascade());
+  }
+}
+
+function applyGesture(E, r, d) {
+  const dir = d > 0 ? 1 : -1;
+  let out = [];
+  for (let k = 0, n = Math.abs(d); k < n; k++) {
+    if (!E.alive[r]) break;
+    const res = E.step(r, dir);
+    if (!res.ok) break;
+    out = out.concat(res.waves);
+  }
+  return out;
+}
+
+/* ---------- planner: greedy over a monotone game (removal never hurts) ---------- */
+function analyze(E) {
+  const compId = new Array(E.n).fill(-1), sg = new Array(E.n).fill(0), comps = [];
+  for (let i = 0; i < E.n; i++) {
+    if (!E.alive[i] || compId[i] >= 0) continue;
+    const c = E.comp(i), id = comps.length, members = [];
+    for (const [j, s] of c.sign) { compId[j] = id; sg[j] = s; members.push(j); }
+    comps.push({ members, locked: c.locked || c.conflict, root: i });
+  }
+  return { compId, sg, comps };
+}
+
+const T_OPTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6];
+
+function bestConfig(E, A, an) {
+  const hooks = [];
+  for (const k of E.adj[A]) {
+    const l = E.L.links[k];
+    if (l.type !== 'hook') continue;
+    const N = l.a === A ? l.b : l.a;
+    if (!E.alive[N]) continue;
+    hooks.push({ N, sA: l.a === A ? l.sa : l.sb, sN: l.a === A ? l.sb : l.sa });
+  }
+  const order = [], seen = new Set();
+  const push = c => { if (!seen.has(c)) { seen.add(c); order.push(c); } };
+  push(an.compId[A]);
+  for (const h of hooks) push(an.compId[h.N]);
+  const t = new Map();
+  let best = null, nodes = 0;
+  const ori = i => { const c = an.compId[i]; return mod(E.o[i] + an.sg[i] * (t.has(c) ? t.get(c) : 0), STEPS); };
+  const ok = c => {
+    const ca = an.compId[A];
+    for (const h of hooks) {
+      const cn = an.compId[h.N];
+      if (!(t.has(ca) && t.has(cn))) continue;
+      if (ca !== c && cn !== c) continue;
+      if (!(E.covers(A, h.sA, ori(A)) || E.covers(h.N, h.sN, ori(h.N)))) return false;
+    }
+    return true;
+  };
+  const dfs = (idx, cost, steps) => {
+    if (++nodes > 200000) return;
+    if (best && (cost > best.cost || (cost === best.cost && steps >= best.steps))) return;
+    if (idx === order.length) { best = { cost, steps, t: new Map(t) }; return; }
+    const c = order[idx], info = an.comps[c];
+    for (const v of (info.locked ? [0] : T_OPTS)) {
+      t.set(c, v);
+      if (ok(c)) dfs(idx + 1, cost + (v !== 0 ? 1 : 0), steps + Math.abs(v));
+      t.delete(c);
+    }
+  };
+  dfs(0, 0, 0);
+  if (best) best.hooks = hooks;
+  return best;
+}
+
+/* next best plan: {A, gestures:[{ring,d}]}  or null if stuck */
+function planNext(E) {
+  const an = analyze(E);
+  let bestA = -1, bestC = null;
+  for (let A = 0; A < E.n; A++) {
+    if (!E.alive[A]) continue;
+    const c = bestConfig(E, A, an);
+    if (!c) continue;
+    if (!bestC || c.cost < bestC.cost || (c.cost === bestC.cost && c.steps < bestC.steps)) { bestC = c; bestA = A; }
+  }
+  if (!bestC) return null;
+  const gestures = [];
+  for (const [c, tt] of bestC.t) {
+    if (tt === 0) continue;
+    const info = an.comps[c];
+    let rep = info.root;
+    if (an.compId[bestA] === c) rep = bestA;
+    else for (const h of bestC.hooks) if (an.compId[h.N] === c) { rep = h.N; break; }
+    gestures.push({ ring: rep, d: tt * an.sg[rep] });
+  }
+  const ca = an.compId[bestA];
+  gestures.sort((g1, g2) => (an.compId[g1.ring] === ca) - (an.compId[g2.ring] === ca));
+  return { A: bestA, gestures };
+}
+
+function planAll(E0) {
+  const E = E0.clone();
+  const actions = [];
+  let stall = 0;
+  for (let guard = 0; guard < 400 && E.aliveCount() > 0; guard++) {
+    const before = E.aliveCount();
+    const p = planNext(E);
+    if (!p) return { ok: false, actions };
+    for (const g of p.gestures) {
+      if (!E.alive[g.ring]) continue;
+      applyGesture(E, g.ring, g.d);
+      actions.push({ ring: g.ring, d: g.d });
+      if (!E.alive[p.A]) break;
+    }
+    if (E.aliveCount() === before) { if (++stall > 3) return { ok: false, actions }; } else stall = 0;
+  }
+  return { ok: E.aliveCount() === 0, actions };
+}
+
+/* ---------- generator ---------- */
+/* Masters tier: 100 hand-selected levels (121..220), baked offline by tools/bake.js */
+const MASTER_FIRST = 121, MASTER_COUNT = 100, WORLD_COUNT = 11;
+let MASTER_DATA = [{"w":6,"l":0,"p":19,"t":"عالم الخبراء: فتحات أضيق وروابط أكثر. فكّر قبل أن تلفّ.","r":[[0,0,1,9,2],[1,-1,9,5,9],[-1,-1,9,1,7],[-3,-1,1,7,4],[3,-1,1,9,7],[2,0,1,2,6],[-2,0,8,0,0],[-1,1,1,6,4],[1,1,9,1,1],[-4,0,1,11,1],[4,0,5,9,2],[-2,-2,8,0,0],[2,-2,9,10,0],[0,2,8,0,5],[-1,-3,5,5,6],[1,-3,2,9,1]],"k":[[0,5,1],[0,6,0],[0,8,0],[0,7,0],[0,1,0],[0,2,0],[1,2,0],[1,12,0],[2,3,0],[2,11,0],[3,9,1],[4,10,0],[4,5,1],[4,12,0],[5,10,0],[5,8,0],[6,9,0],[6,7,0],[7,13,0],[8,13,0],[11,14,0],[12,15,0]]},{"w":6,"l":0,"p":18,"t":"","r":[[0,0,5,3,3],[2,0,9,3,7],[3,1,1,9,6],[2,2,9,11,5],[4,2,5,10,1],[1,1,1,3,9],[1,-1,8,0,8],[-1,1,1,9,5],[5,1,9,1,5],[0,2,8,0,0],[6,2,1,1,8],[4,0,5,4,1],[-1,-1,8,0,6],[1,3,1,11,7],[5,3,1,8,4],[-2,0,9,3,7]],"k":[[0,1,0],[0,15,0],[0,5,1],[0,7,0],[0,6,0],[0,12,0],[1,2,0],[1,6,0],[2,8,0],[2,5,0],[2,4,1],[2,3,0],[3,4,0],[3,9,0],[3,13,0],[3,5,0],[4,10,0],[5,7,1],[5,9,0],[7,15,0],[8,10,0],[8,11,0],[9,13,0],[10,14,0],[12,15,0]]},{"w":6,"l":0,"p":19,"t":"","r":[[0,0,1,5,1],[1,-1,13,5,6],[-1,-1,5,3,0],[2,0,8,0,0],[-2,0,9,4,4],[3,-1,1,8,8],[-3,-1,1,11,1],[0,-2,9,1,9],[1,-3,9,8,0],[-1,-3,5,9,7],[-2,-2,8,0,3],[2,-2,5,7,5],[-1,1,1,7,3],[1,1,1,11,2],[3,-3,8,0,4],[-3,-3,1,1,9]],"k":[[0,13,0],[0,12,1],[0,1,0],[1,5,0],[1,2,0],[1,3,0],[1,11,0],[1,7,0],[2,6,1],[2,4,0],[2,7,0],[2,10,0],[3,5,0],[4,12,0],[4,6,0],[5,11,1],[7,11,0],[7,8,0],[7,9,0],[8,14,0],[8,9,0],[8,11,0],[9,15,0],[9,10,0],[11,14,0]]},{"w":6,"l":1,"p":16,"t":"","r":[[0,0,5,11,5],[-1,0,1,6,8],[1,0,1,8,1],[0,1,8,0,1],[2,0,9,0,7],[-2,0,13,11,5],[-2,-1,1,9,9],[2,-1,9,5,9],[-1,-1,1,0,0],[1,-1,8,0,4],[-3,-1,1,7,3],[3,-1,1,8,5],[-1,1,9,2,3],[1,1,5,8,2],[-2,1,8,0,7],[2,1,1,0,1]],"k":[[0,2,0],[0,1,1],[1,12,0],[2,4,0],[2,13,0],[2,9,0],[3,13,0],[3,12,0],[4,15,0],[4,7,0],[5,14,0],[5,6,0],[6,8,0],[6,10,0],[7,11,0],[7,9,0],[12,14,0],[13,15,1]]},{"w":6,"l":0,"p":14,"t":"","r":[[0,0,9,11,5],[2,0,14,11,2],[-2,0,1,1,9],[-3,-1,1,0,1],[3,-1,1,1,7],[-1,1,13,10,3],[1,1,1,11,4],[4,0,8,0,8],[-4,0,1,11,4],[-3,1,1,6,1],[3,1,1,9,5],[-5,-1,1,1,5],[5,-1,5,11,3],[0,2,8,0,5]],"k":[[0,1,0],[0,2,0],[0,6,0],[1,7,0],[1,10,0],[1,6,0],[1,4,0],[2,9,0],[2,3,1],[3,11,0],[4,12,0],[4,7,0],[5,6,0],[5,9,0],[5,13,0],[6,10,1],[6,13,0],[7,10,0],[7,12,0],[8,9,1],[8,11,0]]},{"w":6,"l":0,"p":19,"t":"","r":[[0,0,5,7,2],[-2,0,13,5,5],[2,0,1,11,4],[-1,1,1,6,3],[1,1,13,6,6],[-4,0,9,9,4],[4,0,8,0,6],[-3,-1,1,6,9],[3,-1,1,5,1],[3,1,9,7,5],[-3,1,8,0,0],[0,2,5,3,9],[5,-1,6,6,7],[-5,-1,5,11,0],[1,-1,8,0,3],[-1,-1,1,6,7]],"k":[[0,2,0],[0,4,0],[0,3,0],[0,14,0],[0,15,1],[1,5,0],[1,3,0],[1,10,0],[1,15,0],[2,9,0],[2,4,0],[2,8,0],[2,14,0],[3,11,0],[4,11,0],[5,10,0],[5,7,0],[5,13,0],[6,9,0],[6,12,0],[6,8,0],[7,13,1],[8,12,1],[8,14,0]]},{"w":6,"l":0,"p":18,"t":"","r":[[0,0,8,0,6],[-2,0,9,0,7],[-1,1,8,0,9],[1,1,1,5,0],[0,2,9,5,4],[-2,2,8,0,1],[2,0,5,1,7],[2,2,5,3,6],[3,1,5,7,2],[-3,1,1,7,6],[-4,2,9,9,8],[-5,1,9,7,9],[1,-1,2,8,3],[3,-1,1,10,2],[-4,0,1,6,8],[-3,-1,1,8,1]],"k":[[0,6,0],[0,3,0],[1,14,0],[1,2,0],[1,15,0],[2,3,0],[2,9,0],[2,4,0],[3,8,0],[3,7,1],[3,4,0],[3,6,1],[4,7,0],[4,5,0],[5,10,0],[5,9,0],[6,8,0],[6,13,0],[6,12,0],[9,11,0],[9,14,1],[10,11,0],[11,14,0]]},{"w":6,"l":1,"p":16,"t":"","r":[[0,0,1,7,2],[0,1,8,0,9],[1,0,8,0,8],[-1,0,8,0,7],[1,1,1,1,4],[-1,1,10,10,3],[1,2,1,11,6],[-1,2,9,1,0],[0,2,9,3,7],[0,-1,1,8,6],[-2,0,1,4,8],[2,0,5,2,1],[1,-1,1,1,1],[-1,-1,13,10,0],[2,2,5,3,2],[-2,2,2,9,7]],"k":[[0,2,0],[0,3,0],[0,1,0],[0,9,1],[1,4,0],[1,5,0],[1,8,0],[2,11,0],[2,4,0],[2,12,0],[3,10,0],[3,5,0],[3,13,0],[4,6,1],[5,7,0],[6,14,0],[6,8,0],[7,8,0],[7,15,0],[9,13,0]]},{"w":6,"l":0,"p":19,"t":"","r":[[0,0,1,1,4],[1,-1,1,9,5],[-1,-1,1,6,3],[2,-2,9,3,6],[-2,-2,5,1,0],[3,-1,13,5,9],[-3,-1,1,11,5],[-5,-1,8,0,1],[5,-1,9,9,1],[4,-2,8,0,2],[-4,-2,1,3,9],[-6,-2,5,0,6],[6,-2,1,11,0],[3,-3,2,7,3],[-3,-3,13,0,2],[0,-2,8,0,9]],"k":[[0,1,1],[0,2,0],[1,5,0],[1,2,0],[1,3,0],[1,15,0],[2,15,0],[2,4,0],[3,15,0],[3,5,0],[3,13,0],[4,15,0],[4,10,1],[4,6,1],[4,14,0],[5,9,0],[6,7,0],[6,10,0],[7,10,0],[7,11,0],[8,12,0],[8,9,0],[10,14,0]]},{"w":6,"l":0,"p":13,"t":"","r":[[0,0,1,3,8],[-1,-1,8,0,2],[1,-1,5,1,3],[-2,0,10,3,9],[2,0,5,11,5],[0,-2,1,10,4],[1,1,1,1,9],[-1,1,9,5,5],[4,0,9,1,2],[-4,0,8,0,2],[-2,-2,1,11,7],[2,-2,1,7,1],[6,0,1,10,4],[-6,0,1,3,6]],"k":[[0,4,1],[0,3,0],[0,6,1],[0,7,0],[0,2,0],[0,1,0],[1,2,0],[1,5,0],[2,4,0],[2,11,1],[3,9,0],[3,7,0],[4,8,0],[4,6,0],[5,11,0],[5,10,0],[6,7,0],[8,12,0],[9,13,0]]},{"w":6,"l":0,"p":21,"t":"","r":[[0,0,8,0,0],[-1,1,1,0,9],[1,1,5,11,7],[-2,0,1,3,4],[2,0,9,3,6],[3,1,9,0,2],[-3,1,8,0,7],[-2,2,9,9,2],[2,2,2,6,5],[0,2,1,3,3],[-3,3,9,9,3],[3,3,8,0,6],[5,3,1,2,9],[-5,3,1,11,4],[1,-1,2,2,4],[-1,-1,1,3,8]],"k":[[0,3,0],[0,2,0],[0,1,0],[0,14,0],[1,2,1],[1,6,0],[1,9,0],[1,7,0],[1,3,0],[2,5,0],[2,8,0],[2,9,0],[2,4,0],[3,6,0],[3,15,0],[4,5,0],[5,8,0],[6,7,0],[7,9,0],[7,10,0],[8,9,1],[8,11,0],[10,13,0],[11,12,0],[14,15,1]]},{"w":6,"l":1,"p":16,"t":"","r":[[0,0,10,9,4],[1,0,9,4,1],[2,0,8,0,7],[-1,0,1,11,2],[1,1,5,7,3],[3,0,9,11,0],[3,-1,1,5,9],[1,2,9,8,8],[3,-2,8,0,7],[1,-1,1,1,5],[2,-1,5,7,4],[3,-3,5,0,6],[2,1,1,0,8],[0,1,8,0,9],[2,2,1,0,7],[4,-1,1,1,7]],"k":[[0,1,0],[0,3,0],[0,13,0],[1,2,0],[1,9,0],[2,5,0],[2,12,0],[2,10,0],[4,12,1],[4,13,0],[4,7,0],[5,6,0],[6,15,0],[6,10,1],[6,8,0],[7,14,0],[8,11,0],[12,14,0]]},{"w":6,"l":0,"p":20,"t":"","r":[[0,0,2,8,0],[-1,1,5,6,4],[1,1,1,7,2],[-1,-1,9,5,4],[1,-1,5,3,9],[-2,0,9,10,1],[2,0,9,11,8],[-3,-1,8,0,6],[3,-1,1,10,6],[2,2,1,11,1],[-2,2,8,0,9],[0,2,9,1,3],[0,-2,1,9,8],[-4,0,1,3,0],[4,0,1,0,0],[-2,-2,1,1,1],[2,-2,8,0,3]],"k":[[0,6,0],[0,5,0],[0,1,0],[0,4,0],[1,2,1],[1,11,0],[1,10,0],[2,11,0],[3,4,0],[3,12,0],[3,15,0],[4,8,1],[4,16,0],[4,12,0],[5,13,0],[5,7,0],[6,14,0],[6,8,0],[7,13,0],[7,15,0],[8,16,0],[9,11,0],[10,11,0],[12,16,0],[12,15,1]]},{"w":6,"l":0,"p":19,"t":"","r":[[0,0,8,0,9],[-1,1,13,1,5],[1,1,1,4,8],[2,0,1,11,1],[-2,0,5,1,1],[1,-1,1,3,3],[-1,-1,1,3,5],[-3,-1,8,0,2],[3,-1,9,9,7],[4,-2,1,6,5],[-4,-2,1,8,9],[3,1,5,9,3],[-3,1,5,9,8],[2,2,9,1,7],[-2,2,8,0,7],[0,2,13,2,2],[0,-2,2,4,9]],"k":[[0,3,0],[0,2,0],[0,1,0],[0,5,0],[0,6,0],[1,12,0],[1,14,0],[1,4,0],[2,11,0],[2,13,0],[3,11,1],[3,8,0],[3,5,1],[4,12,0],[4,6,1],[4,7,0],[5,8,0],[5,6,0],[5,16,0],[6,7,0],[7,10,0],[8,9,0],[12,14,0],[13,15,0],[14,15,0]]},{"w":6,"l":0,"p":14,"t":"","r":[[0,0,5,5,9],[-2,0,5,7,5],[2,0,9,3,4],[-1,-1,1,4,8],[1,-1,1,10,1],[1,1,5,2,3],[-1,1,5,11,7],[-3,1,5,10,9],[3,1,8,0,6],[-4,0,1,5,8],[4,0,9,2,5],[2,2,9,4,9],[-2,2,1,4,0],[0,2,1,7,4],[0,-2,8,0,4]],"k":[[0,2,0],[0,1,0],[0,6,0],[0,4,1],[1,9,0],[1,6,0],[1,3,1],[2,10,0],[2,5,0],[3,14,0],[4,14,0],[5,8,0],[5,6,0],[5,13,0],[6,7,0],[6,13,1],[8,11,0],[8,10,0],[11,13,0],[12,13,0]]},{"w":6,"l":1,"p":17,"t":"","r":[[0,0,8,0,3],[0,1,13,5,0],[1,0,1,9,8],[-1,0,1,7,8],[-2,0,1,1,0],[2,0,1,7,5],[1,-1,1,1,0],[-1,-1,8,0,4],[-2,1,1,1,2],[2,1,5,3,8],[-3,1,5,7,5],[3,1,9,4,7],[-1,1,8,0,6],[1,1,9,1,1],[-3,0,1,2,2],[3,0,9,5,6],[0,-1,1,10,5]],"k":[[0,3,0],[0,1,0],[0,16,0],[1,13,0],[1,12,0],[2,5,0],[2,13,0],[2,6,1],[3,4,0],[3,7,0],[4,14,1],[4,8,0],[5,15,0],[6,16,0],[7,16,0],[8,12,0],[8,10,0],[9,11,0],[10,14,0],[11,15,0]]},{"w":6,"l":0,"p":22,"t":"","r":[[0,0,9,9,1],[-1,-1,1,3,5],[1,-1,1,6,9],[2,0,1,9,5],[3,-1,9,8,8],[1,1,1,7,9],[3,1,9,1,7],[4,0,1,2,4],[6,0,8,0,7],[-2,-2,1,11,9],[-3,-1,1,11,7],[5,1,1,11,0],[5,-1,10,10,2],[4,2,1,0,8],[-4,-2,8,0,6],[7,-1,2,0,0],[0,-2,8,0,0]],"k":[[0,5,0],[0,2,0],[0,1,0],[1,2,1],[1,10,0],[1,16,0],[1,9,0],[2,3,0],[2,16,0],[3,7,1],[3,4,0],[4,12,0],[4,7,0],[5,6,0],[6,11,0],[6,13,0],[6,7,0],[8,11,0],[8,15,0],[8,12,0],[9,16,0],[9,14,0],[9,10,0],[10,14,0],[11,13,1],[12,15,0]]},{"w":6,"l":0,"p":20,"t":"","r":[[0,0,1,3,4],[-1,-1,1,10,6],[1,-1,1,3,9],[3,-1,10,9,7],[-3,-1,2,8,5],[2,0,5,8,1],[-2,0,1,4,8],[-4,0,1,5,0],[4,0,8,0,8],[-3,1,5,6,6],[3,1,10,1,5],[2,-2,10,10,5],[-2,-2,8,0,1],[1,1,1,2,8],[-1,1,8,0,0],[1,-3,9,11,7],[-1,-3,1,6,2]],"k":[[0,5,1],[0,6,0],[0,13,0],[0,2,0],[0,1,0],[1,2,0],[1,4,0],[1,6,0],[1,12,0],[2,5,1],[2,11,0],[3,8,0],[3,5,0],[3,11,0],[4,6,0],[4,7,0],[4,12,0],[5,8,0],[6,7,0],[6,14,0],[6,9,1],[7,9,0],[8,10,0],[10,13,0],[11,15,0],[12,16,0],[13,14,0],[15,16,0]]},{"w":6,"l":0,"p":19,"t":"","r":[[0,0,1,7,5],[1,1,5,8,6],[-1,1,9,11,7],[-2,0,1,7,4],[2,0,2,9,2],[3,1,9,9,5],[-3,1,9,9,1],[-1,-1,8,0,6],[1,-1,5,10,7],[0,2,1,3,5],[-2,2,13,11,6],[2,2,1,8,9],[-4,2,8,0,8],[4,2,8,0,0],[5,3,1,2,5],[-5,3,5,9,0],[0,-2,1,9,2]],"k":[[0,4,0],[0,3,0],[0,2,0],[0,8,1],[0,7,0],[1,5,0],[1,2,0],[1,9,1],[1,4,1],[2,6,0],[2,9,0],[4,8,0],[5,13,0],[5,11,0],[6,10,0],[6,12,0],[7,8,0],[7,16,0],[9,11,0],[9,10,0],[10,12,0],[11,13,0],[12,15,0],[13,14,0]]},{"w":6,"l":0,"p":30,"t":"","r":[[0,0,9,11,5],[-2,0,8,0,9],[2,0,1,8,1],[1,-1,1,7,7],[-1,-1,13,11,4],[0,-2,1,0,3],[1,1,9,11,2],[-1,1,1,5,1],[0,2,1,10,6],[2,2,1,7,8],[-2,2,1,3,0],[-1,3,1,2,2],[1,3,9,0,1],[3,1,8,0,5],[-3,1,1,5,8],[-3,-1,1,11,3],[3,-1,8,0,9],[0,4,1,11,6]],"k":[[0,2,0],[0,6,0],[0,7,0],[0,3,0],[0,4,0],[1,7,0],[1,14,0],[1,4,0],[1,15,0],[2,13,0],[2,6,0],[2,16,0],[2,3,1],[3,16,0],[3,4,0],[3,5,0],[4,15,0],[4,5,0],[6,13,0],[6,7,0],[6,9,0],[7,14,0],[7,8,1],[7,10,0],[8,9,0],[8,12,0],[8,11,0],[9,12,0],[9,13,0],[10,11,0],[10,14,0],[11,17,1],[12,17,0]]},{"w":7,"l":0,"p":21,"t":"هنا تتعدد الأتراس والحلقات المختومة. ابدأ بالحلقات الطرفية.","r":[[0,0,1,2,1],[2,0,1,9,9],[-2,0,5,9,2],[1,-1,8,0,2],[-1,-1,1,3,6],[3,-1,1,7,6],[-3,-1,1,9,8],[3,1,8,0,7],[-3,1,1,2,5],[4,0,1,8,8],[-4,0,2,8,0],[0,-2,13,9,8],[-1,-3,14,7,6],[1,-3,9,10,0],[2,-2,5,1,7],[-2,-2,9,7,0],[0,-4,8,0,1]],"k":[[0,2,0],[0,3,0],[0,4,0],[1,9,0],[1,7,0],[1,5,0],[1,3,0],[2,10,1],[2,8,0],[2,4,0],[3,4,0],[3,14,0],[4,6,1],[4,11,0],[4,15,0],[5,9,1],[6,10,0],[6,15,0],[7,9,0],[11,15,0],[11,13,0],[11,12,0],[12,15,0],[12,16,0],[13,14,0],[13,16,0]]},{"w":7,"l":0,"p":22,"t":"","r":[[0,0,6,5,9],[2,0,1,1,1],[-1,-1,1,4,2],[-2,0,9,11,7],[1,-1,9,9,0],[-4,0,1,9,9],[-3,-1,1,4,8],[1,1,8,0,3],[-1,1,2,9,4],[0,-2,1,11,6],[-3,1,9,11,3],[-5,1,1,3,0],[3,-1,1,7,5],[2,-2,13,1,9],[1,-3,8,0,0],[2,2,1,3,2],[-2,-2,8,0,9]],"k":[[0,1,0],[0,3,0],[0,7,0],[0,4,0],[0,2,1],[1,7,0],[2,4,0],[2,6,0],[2,9,1],[2,16,0],[3,5,0],[3,8,0],[3,10,0],[4,12,0],[4,13,0],[4,9,0],[5,10,0],[5,11,0],[5,6,1],[7,8,0],[7,15,0],[8,10,0],[9,13,0],[9,16,0],[9,14,0],[12,13,0],[13,14,0]]},{"w":7,"l":0,"p":22,"t":"","r":[[0,0,9,9,1],[-2,0,1,8,8],[2,0,5,1,8],[1,-1,1,3,4],[-1,-1,8,0,3],[-1,1,1,3,4],[1,1,10,5,9],[-3,1,8,0,5],[3,1,1,5,7],[2,-2,1,11,7],[-2,-2,1,8,9],[0,2,2,7,7],[1,3,9,7,2],[-1,3,9,1,0],[2,2,8,0,8],[-2,2,1,7,3],[0,-2,1,11,6]],"k":[[0,2,0],[0,1,0],[0,6,0],[0,5,0],[0,3,0],[0,4,0],[1,5,1],[1,7,0],[1,4,0],[2,8,0],[2,6,0],[2,3,0],[3,9,0],[3,16,0],[4,10,0],[5,6,0],[5,11,0],[5,15,0],[6,14,0],[6,11,0],[7,15,0],[8,14,0],[9,16,1],[11,14,0],[11,15,1],[11,12,0],[11,13,0],[12,13,0],[13,15,0]]},{"w":7,"l":1,"p":17,"t":"","r":[[0,0,1,8,6],[0,1,8,0,9],[-1,0,1,7,8],[1,0,1,8,8],[-1,1,5,5,1],[1,1,5,2,5],[2,1,5,1,3],[-2,1,2,5,0],[-1,2,8,0,6],[1,2,9,8,6],[3,1,8,0,7],[-3,1,6,6,4],[-3,0,1,4,8],[3,0,9,1,1],[-2,0,9,7,9],[2,0,9,8,0],[0,2,5,5,2]],"k":[[0,3,0],[0,2,1],[0,1,0],[1,5,0],[1,4,0],[1,16,0],[2,14,0],[2,4,0],[3,15,0],[3,5,1],[4,7,0],[4,8,0],[5,6,0],[5,9,0],[6,10,0],[6,15,0],[7,14,0],[8,16,0],[9,16,0],[10,13,0],[11,12,0],[12,14,0],[13,15,0]]},{"w":7,"l":0,"p":15,"t":"","r":[[0,0,6,1,8],[2,0,8,0,6],[-2,0,1,5,7],[1,1,1,5,4],[-1,1,1,1,6],[1,-1,9,9,0],[-1,-1,2,11,6],[2,-2,1,6,5],[-2,-2,5,5,7],[0,2,1,3,1],[3,1,9,2,1],[-3,1,1,6,8],[2,2,9,0,7],[-2,2,1,5,9],[0,-2,8,0,9]],"k":[[0,3,0],[0,5,0],[0,6,0],[1,10,0],[1,3,0],[2,11,0],[2,6,0],[3,4,0],[3,12,0],[4,11,0],[4,9,1],[4,13,0],[5,6,0],[5,7,0],[5,14,0],[6,8,1],[8,14,0],[9,12,0],[9,13,0],[10,12,0],[11,13,1]]},{"w":7,"l":0,"p":20,"t":"","r":[[0,0,1,5,0],[-1,-1,9,11,5],[1,-1,5,5,6],[0,-2,9,10,3],[-2,0,1,11,7],[2,0,1,8,8],[-3,1,1,6,3],[3,1,1,9,4],[-2,-2,8,0,1],[2,-2,1,10,2],[-4,-2,1,6,6],[4,-2,8,0,3],[1,1,13,4,7],[-1,1,8,0,6],[3,-1,9,9,0],[-3,-1,5,1,0],[0,2,1,0,9]],"k":[[0,5,0],[0,4,0],[0,12,0],[0,13,0],[0,2,1],[0,1,0],[1,2,0],[1,4,0],[1,3,0],[1,8,0],[2,14,0],[2,5,1],[2,9,0],[2,3,0],[3,8,0],[4,6,1],[5,14,0],[6,13,0],[7,12,0],[8,10,0],[8,15,0],[9,11,0],[11,14,0],[13,16,0]]},{"w":7,"l":0,"p":22,"t":"","r":[[0,0,8,0,0],[1,1,9,6,4],[3,1,1,11,7],[2,0,1,10,6],[4,0,1,9,3],[5,1,1,4,1],[6,0,1,2,9],[1,-1,1,1,7],[7,1,9,1,4],[3,-1,1,5,5],[8,2,8,0,6],[-2,0,10,8,5],[8,0,8,0,3],[9,1,5,3,8],[5,-1,13,9,7],[2,2,1,1,5],[-1,-1,1,5,1]],"k":[[0,3,0],[0,11,0],[0,1,0],[0,7,0],[1,15,0],[1,3,0],[2,5,1],[2,4,0],[2,3,1],[3,4,0],[4,6,0],[4,5,0],[4,14,0],[4,9,0],[5,8,0],[5,6,0],[6,12,0],[6,14,0],[7,9,1],[8,13,0],[8,10,0],[8,12,0],[9,14,0],[10,13,0],[11,16,0]]},{"w":7,"l":1,"p":17,"t":"","r":[[0,0,9,7,0],[-1,0,1,2,2],[1,0,1,2,5],[0,1,8,0,4],[0,-1,13,11,8],[-1,1,1,7,6],[1,1,5,4,0],[-1,-1,8,0,3],[1,-1,8,0,0],[-2,-1,1,8,8],[2,-1,5,10,5],[3,-1,9,1,7],[-3,-1,1,2,0],[-2,0,5,10,1],[2,0,1,5,4],[-3,0,1,2,2],[3,0,9,11,8]],"k":[[0,2,0],[0,1,0],[0,3,0],[0,4,0],[1,13,0],[1,5,0],[2,14,0],[2,6,0],[2,8,0],[3,6,0],[3,5,0],[4,8,0],[4,7,0],[7,9,0],[8,10,0],[9,12,0],[9,13,1],[10,11,0],[10,14,0],[11,16,0],[12,15,1],[13,15,0],[14,16,0]]},{"w":7,"l":0,"p":20,"t":"","r":[[0,0,1,6,0],[-1,-1,9,3,3],[1,-1,5,1,9],[-2,0,5,9,6],[2,0,9,3,6],[0,-2,5,1,2],[1,1,9,1,2],[-1,1,1,6,1],[2,-2,8,0,0],[-2,-2,1,3,4],[0,2,5,11,3],[4,0,5,9,7],[-4,0,13,3,9],[3,1,8,0,1],[-3,1,1,10,5],[3,-1,5,7,1],[-3,-1,8,0,0]],"k":[[0,4,0],[0,3,1],[0,6,0],[0,1,0],[1,5,0],[1,9,0],[2,15,0],[2,4,0],[2,8,0],[2,5,1],[3,12,0],[3,7,1],[3,16,0],[4,13,0],[5,8,0],[5,9,0],[6,13,0],[6,7,0],[6,10,0],[8,15,0],[9,16,0],[11,13,0],[11,15,0],[12,14,0],[12,16,0]]},{"w":7,"l":0,"p":13,"t":"","r":[[0,0,9,4,7],[-1,-1,13,5,9],[1,-1,9,7,4],[2,0,2,9,6],[-2,0,8,0,1],[1,1,5,11,8],[-1,1,1,2,6],[2,2,5,1,6],[-2,2,1,11,3],[0,2,2,5,1],[3,1,8,0,4],[-3,1,5,5,7],[0,-2,1,9,7],[4,0,1,5,2],[-4,0,1,4,6]],"k":[[0,4,0],[0,5,0],[0,2,0],[0,1,0],[1,12,0],[2,3,0],[3,10,0],[3,5,1],[4,14,0],[4,6,0],[5,10,0],[5,7,1],[5,9,0],[6,9,1],[6,8,0],[7,9,0],[7,10,0],[8,9,0],[8,11,0],[10,13,0]]},{"w":7,"l":0,"p":21,"t":"","r":[[0,0,5,5,8],[1,1,1,8,6],[-1,1,5,11,5],[0,2,8,0,7],[2,2,1,8,3],[-2,2,1,5,9],[-2,0,8,0,3],[2,0,1,1,5],[3,1,1,1,9],[-3,1,1,4,4],[3,3,1,0,1],[-3,3,9,9,2],[-1,3,1,3,5],[1,3,8,0,0],[-1,-1,13,1,0],[1,-1,9,9,9],[0,-2,9,10,1]],"k":[[0,7,0],[0,6,0],[0,15,0],[0,14,0],[1,8,1],[1,2,0],[1,3,0],[1,7,0],[2,3,0],[2,5,0],[3,4,0],[3,5,0],[4,10,1],[4,8,0],[5,12,1],[5,11,0],[5,9,0],[6,9,0],[6,14,0],[7,15,0],[10,13,0],[11,12,0],[12,13,0],[14,16,0],[15,16,0]]},{"w":7,"l":1,"p":19,"t":"","r":[[0,0,1,7,6],[0,1,1,4,3],[-1,0,1,11,9],[-1,1,1,7,4],[-1,-1,8,0,6],[0,-1,9,1,7],[1,0,8,0,9],[0,-2,1,4,5],[1,-2,9,7,6],[2,-2,1,4,1],[1,-1,13,11,5],[-1,-2,1,1,9],[-2,1,8,0,8],[1,1,9,1,6],[-2,0,1,6,6],[-2,2,1,8,4],[-1,2,1,0,0]],"k":[[0,6,0],[0,2,0],[0,1,0],[0,5,0],[1,13,0],[1,3,1],[2,14,0],[2,3,0],[2,4,0],[3,12,0],[3,16,0],[4,5,0],[4,11,0],[5,10,0],[6,13,0],[7,8,0],[7,11,0],[8,9,0],[8,10,0],[12,15,0],[15,16,1]]},{"w":7,"l":0,"p":23,"t":"","r":[[0,0,1,2,0],[-1,-1,1,11,6],[1,-1,8,0,1],[2,-2,9,5,4],[-2,-2,1,7,7],[4,-2,9,9,9],[-4,-2,1,5,5],[3,-1,9,9,8],[-3,-1,8,0,4],[0,-2,1,3,0],[2,0,8,0,5],[-2,0,1,2,3],[-3,1,1,3,2],[3,1,1,4,7],[-6,-2,1,3,3],[6,-2,1,0,1],[-5,-1,9,11,1],[5,-1,1,9,3]],"k":[[0,10,0],[0,11,1],[0,2,0],[1,2,0],[1,11,0],[1,9,0],[1,4,0],[2,7,0],[2,9,0],[3,9,0],[3,7,0],[4,9,0],[5,15,0],[5,17,0],[5,7,0],[6,14,1],[6,8,0],[6,16,0],[7,17,0],[7,10,0],[8,16,0],[8,11,0],[10,13,0],[11,12,0],[14,16,0],[15,17,1]]},{"w":7,"l":0,"p":20,"t":"","r":[[0,0,9,8,1],[-1,1,13,5,3],[1,1,8,0,4],[-1,-1,1,2,5],[1,-1,8,0,7],[0,-2,1,3,9],[0,2,9,6,5],[2,0,9,5,6],[-2,0,1,2,6],[4,0,13,2,8],[-4,0,8,0,8],[-3,1,5,3,0],[3,1,1,2,3],[5,1,8,0,0],[-5,1,1,3,5],[6,0,1,2,6],[-6,0,1,3,3]],"k":[[0,7,0],[0,8,0],[0,1,0],[0,4,0],[1,11,0],[1,6,0],[2,6,0],[2,7,0],[3,4,0],[3,8,1],[3,5,0],[4,7,0],[4,5,0],[7,9,0],[7,12,0],[8,10,0],[8,11,0],[9,15,0],[9,12,0],[10,16,0],[10,11,0],[10,14,0],[11,14,1],[12,13,0],[13,15,0],[14,16,1]]},{"w":7,"l":0,"p":16,"t":"","r":[[0,0,13,1,1],[-2,0,9,5,8],[2,0,8,0,3],[-1,-1,13,5,3],[1,-1,5,1,6],[1,1,1,2,2],[-1,1,8,0,6],[3,-1,5,11,9],[-3,-1,10,11,4],[-4,0,1,8,2],[4,0,1,2,7],[-2,-2,1,0,5],[2,-2,1,4,3],[3,1,2,1,0],[-3,1,1,3,3]],"k":[[0,2,0],[0,1,0],[0,5,0],[0,6,0],[0,3,0],[1,6,0],[1,3,0],[1,8,0],[2,10,0],[2,13,0],[2,7,0],[3,4,0],[3,11,0],[4,7,1],[5,13,1],[5,6,0],[6,14,0],[7,10,1],[7,12,0],[8,9,0]]},{"w":7,"l":1,"p":17,"t":"","r":[[0,0,9,5,8],[0,1,8,0,4],[0,2,2,8,7],[-1,2,5,7,5],[1,2,9,10,9],[-1,1,9,8,1],[1,1,5,4,5],[-1,0,9,10,6],[1,0,9,1,9],[-2,2,1,5,3],[2,2,8,0,8],[2,1,1,11,7],[-2,1,8,0,9],[0,3,8,0,5],[2,3,5,0,1],[-2,3,5,1,2],[0,4,1,5,2]],"k":[[0,8,0],[0,7,0],[0,1,0],[1,5,0],[2,4,0],[2,3,1],[2,13,0],[3,9,0],[3,5,0],[4,10,0],[4,6,0],[5,12,0],[5,7,0],[6,11,1],[6,8,0],[9,15,0],[9,12,0],[10,14,0],[10,11,0],[13,16,0]]},{"w":7,"l":0,"p":19,"t":"","r":[[0,0,8,0,3],[2,0,2,7,5],[1,-1,1,4,9],[2,-2,9,3,7],[-2,0,1,5,5],[0,-2,9,3,4],[4,0,1,9,9],[3,-1,8,0,8],[-1,-1,1,10,1],[4,-2,14,11,3],[-1,1,5,1,7],[5,-3,1,3,7],[-3,-1,9,5,4],[-3,1,8,0,3],[-2,-2,8,0,8],[4,-4,9,5,1],[3,-3,5,11,2]],"k":[[0,1,0],[0,4,0],[0,10,0],[1,7,0],[1,2,1],[2,8,1],[2,5,0],[3,5,0],[3,7,0],[3,16,0],[4,10,0],[4,13,0],[4,8,0],[4,12,0],[5,14,0],[6,7,0],[7,9,0],[8,12,0],[9,11,0],[9,16,0],[10,13,0],[11,16,1],[11,15,0],[12,14,0],[15,16,0]]},{"w":7,"l":0,"p":21,"t":"","r":[[0,0,8,0,1],[1,-1,8,0,8],[-1,-1,1,3,4],[-1,1,1,2,0],[1,1,9,11,2],[2,0,9,2,5],[-2,0,1,2,7],[3,-1,1,11,3],[-3,-1,9,3,3],[-4,0,8,0,2],[4,0,9,2,7],[-2,2,9,1,6],[2,2,1,3,0],[5,-1,1,3,1],[-5,-1,1,6,9],[-3,1,5,1,9],[3,1,8,0,3]],"k":[[0,5,0],[0,6,0],[0,4,0],[0,3,0],[0,2,0],[1,7,0],[1,5,0],[2,8,0],[2,6,1],[3,15,1],[3,11,0],[4,16,0],[4,12,0],[4,5,0],[5,10,0],[5,7,0],[6,9,0],[6,15,0],[7,13,1],[8,14,0],[8,9,0],[9,15,0],[10,16,0],[10,13,0],[11,15,0]]},{"w":7,"l":0,"p":24,"t":"","r":[[0,0,2,1,3],[1,1,8,0,2],[-1,1,13,1,6],[2,0,9,5,0],[-2,0,9,9,0],[-1,-1,8,0,6],[1,-1,1,3,9],[0,-2,1,3,7],[-4,0,1,9,3],[4,0,1,9,8],[-3,-1,10,7,7],[3,-1,1,2,6],[-6,0,8,0,7],[6,0,9,2,4],[2,-2,8,0,3],[-2,-2,1,3,1],[-5,-1,1,10,6],[5,-1,1,7,2]],"k":[[0,1,0],[0,2,0],[0,6,0],[1,2,0],[1,3,0],[2,4,0],[3,9,0],[3,11,0],[3,6,0],[4,8,0],[4,5,0],[5,6,0],[5,10,0],[5,7,0],[5,15,0],[6,11,0],[6,14,0],[7,14,0],[7,15,1],[8,12,0],[8,10,0],[8,16,1],[9,13,0],[9,17,0],[9,11,1],[10,15,0],[11,17,0],[12,16,0],[13,17,0]]},{"w":7,"l":0,"p":29,"t":"","r":[[0,0,1,3,0],[-1,-1,8,0,7],[1,-1,5,5,2],[2,-2,1,11,0],[-2,-2,9,9,1],[0,-2,13,7,8],[-2,0,1,11,3],[2,0,13,7,3],[-1,1,9,9,2],[1,1,8,0,7],[3,1,1,3,4],[-3,1,8,0,7],[-4,0,9,5,4],[4,0,8,0,1],[3,-1,1,5,6],[-3,-1,5,5,5],[5,-1,1,9,4],[-5,-1,6,11,9],[0,2,5,1,0]],"k":[[0,7,0],[0,6,1],[0,9,0],[0,8,0],[0,2,1],[0,1,0],[1,4,0],[2,14,0],[2,7,0],[2,3,0],[2,5,0],[3,5,0],[3,14,0],[4,5,0],[4,15,0],[6,12,0],[6,8,0],[6,11,0],[6,15,0],[7,13,0],[7,10,0],[7,9,0],[7,14,0],[8,11,0],[8,18,0],[9,10,0],[9,18,0],[10,13,0],[11,12,0],[12,15,0],[12,17,0],[13,16,0],[13,14,0],[14,16,1]]},{"w":8,"l":0,"p":22,"t":"الحلقات ذات الفتحتين تمنحك مخرجًا ثانيًا، استغله.","r":[[0,0,9,2,2],[2,0,5,5,6],[-2,0,9,7,4],[-1,-1,8,0,7],[1,-1,1,11,4],[0,-2,13,9,6],[3,-1,8,0,8],[-3,-1,9,1,8],[4,0,5,0,9],[-4,0,8,0,5],[2,-2,9,5,0],[-2,-2,5,2,9],[-1,-3,1,10,0],[1,-3,1,5,9],[-1,1,1,1,7],[1,1,8,0,5],[0,2,1,3,0],[0,-4,1,10,3]],"k":[[0,2,0],[0,4,0],[0,3,0],[1,8,1],[1,15,0],[1,6,0],[2,9,0],[2,14,0],[2,3,0],[2,7,0],[3,7,0],[3,5,0],[4,6,0],[4,5,0],[5,10,0],[5,11,0],[5,12,0],[6,8,0],[6,10,0],[7,9,0],[7,11,0],[10,13,0],[11,12,1],[12,13,0],[13,17,0],[14,15,0],[14,16,1],[15,16,0]]},{"w":8,"l":0,"p":22,"t":"","r":[[0,0,2,1,2],[-2,0,8,0,1],[-1,1,1,5,6],[2,0,1,3,9],[1,1,13,5,7],[0,2,1,8,8],[-2,2,10,6,4],[4,0,8,0,2],[-4,2,1,6,6],[-1,3,9,1,3],[1,-1,9,4,5],[2,2,1,11,0],[-3,1,1,1,3],[3,1,13,7,4],[-1,-1,5,3,0],[1,3,8,0,5],[0,-2,8,0,3],[3,-1,5,5,1]],"k":[[0,3,0],[0,1,0],[0,4,0],[0,2,0],[0,14,1],[1,2,0],[2,12,0],[2,5,1],[2,6,0],[3,7,0],[3,13,0],[3,4,0],[3,17,1],[3,10,0],[4,5,0],[5,11,0],[5,15,0],[6,9,0],[6,12,0],[7,13,0],[7,17,0],[8,12,0],[9,15,0],[10,17,0],[10,16,0],[11,15,0],[11,13,0],[14,16,0]]},{"w":8,"l":0,"p":24,"t":"","r":[[0,0,1,8,0],[2,0,9,11,3],[-2,0,13,9,1],[1,1,1,6,4],[-1,1,1,5,8],[3,1,9,11,8],[-3,1,1,7,3],[4,2,1,9,5],[-4,2,5,3,1],[-4,0,9,9,0],[4,0,8,0,6],[5,1,8,0,9],[-5,1,8,0,8],[2,2,1,1,2],[-2,2,6,9,2],[3,-1,1,0,1],[-3,-1,9,1,5],[0,2,8,0,0]],"k":[[0,1,0],[0,3,1],[0,4,0],[1,10,0],[1,5,0],[2,9,0],[2,4,0],[2,6,0],[2,16,0],[3,5,0],[3,13,0],[3,17,0],[4,6,0],[4,17,0],[4,14,1],[5,11,0],[5,13,0],[5,10,0],[6,12,0],[6,8,1],[6,9,0],[7,11,0],[8,12,0],[9,16,0],[10,15,0],[13,17,0],[14,17,0]]},{"w":8,"l":1,"p":18,"t":"","r":[[0,0,1,2,1],[-1,0,9,10,4],[1,0,5,9,7],[0,1,8,0,6],[-1,1,9,7,8],[1,1,1,0,3],[-2,1,8,0,1],[2,1,1,10,4],[-2,0,9,8,9],[2,0,8,0,0],[-1,2,9,3,5],[1,2,8,0,4],[-2,2,13,8,6],[2,2,5,7,0],[2,-1,1,8,2],[-2,-1,2,8,8],[-2,3,5,11,8],[2,3,1,8,3]],"k":[[0,2,0],[0,1,0],[1,8,0],[1,4,0],[2,5,1],[3,5,0],[3,4,0],[4,6,0],[4,10,0],[5,11,0],[6,12,0],[6,8,0],[7,13,1],[7,9,0],[8,15,0],[9,14,0],[10,12,0],[11,13,0],[12,16,0],[13,17,0]]},{"w":8,"l":0,"p":15,"t":"","r":[[0,0,8,0,7],[-2,0,1,7,1],[2,0,9,3,4],[-3,1,5,10,4],[3,1,13,11,5],[1,1,1,2,6],[-1,1,1,11,0],[-2,2,5,4,3],[2,2,1,3,0],[0,2,8,0,5],[-5,1,8,0,8],[5,1,1,10,2],[-3,-1,1,9,6],[3,-1,5,9,1],[4,2,9,9,8],[-4,2,13,11,5]],"k":[[0,2,0],[0,6,0],[1,6,0],[1,3,1],[1,12,0],[2,4,0],[2,5,0],[2,13,0],[3,6,0],[3,10,0],[4,5,0],[5,6,1],[5,9,0],[6,7,1],[7,9,0],[7,15,0],[8,14,0],[8,9,0],[10,15,0],[11,14,0]]},{"w":8,"l":0,"p":21,"t":"","r":[[0,0,5,5,8],[-1,1,1,6,4],[1,1,5,0,0],[0,2,1,3,6],[-3,1,1,3,0],[3,1,8,0,8],[2,0,5,1,7],[-2,0,1,6,1],[-1,-1,8,0,3],[1,-1,9,1,5],[2,2,9,5,9],[-2,2,9,7,5],[3,-1,9,10,9],[-3,-1,1,7,5],[3,3,8,0,0],[-3,3,8,0,8],[-1,3,9,3,2],[1,3,1,4,8]],"k":[[0,6,1],[0,2,0],[0,1,0],[0,8,0],[1,3,1],[1,11,0],[1,7,1],[2,3,0],[2,6,0],[3,10,0],[3,17,0],[4,11,0],[4,7,0],[5,10,0],[5,6,0],[6,12,0],[7,8,0],[7,13,0],[8,9,0],[8,13,0],[9,12,0],[10,14,0],[11,16,0],[11,15,0],[14,17,0],[15,16,0],[16,17,0]]},{"w":8,"l":0,"p":24,"t":"","r":[[0,0,2,7,6],[2,0,1,7,8],[1,-1,5,7,9],[-1,-1,13,11,8],[-3,-1,13,1,3],[-2,0,8,0,0],[4,0,9,11,1],[-4,-2,8,0,0],[0,-2,9,3,7],[-2,-2,1,1,1],[-1,-3,1,5,4],[1,-3,9,8,2],[2,-2,8,0,8],[3,1,5,8,4],[-4,0,1,11,6],[3,-1,1,10,5],[5,1,8,0,8],[-1,1,1,6,1]],"k":[[0,1,0],[0,5,0],[0,17,0],[0,2,1],[0,3,0],[1,6,0],[1,13,1],[1,15,0],[1,2,0],[2,12,0],[2,8,0],[3,4,0],[3,8,0],[3,9,0],[4,14,0],[4,9,0],[4,7,0],[5,14,0],[5,17,0],[6,16,0],[6,13,0],[6,15,0],[7,9,0],[8,9,0],[8,11,0],[8,10,0],[9,10,1],[11,12,0],[13,16,0]]},{"w":8,"l":1,"p":19,"t":"","r":[[0,0,1,2,9],[0,-1,13,1,7],[1,-1,9,2,9],[-1,-1,8,0,3],[0,-2,8,0,1],[-2,-1,1,9,1],[2,-1,9,10,8],[-1,0,9,4,4],[1,0,5,8,8],[-1,-2,9,4,5],[1,-2,1,2,5],[-2,-2,2,8,6],[2,-2,8,0,2],[3,-1,5,5,0],[-3,-1,5,9,2],[-1,1,1,7,3],[1,1,1,5,4],[0,1,8,0,2]],"k":[[0,8,1],[0,7,0],[0,17,0],[0,1,0],[1,2,0],[1,3,0],[1,4,0],[2,6,0],[2,8,0],[2,10,0],[3,5,0],[3,7,0],[3,9,0],[4,10,0],[4,9,0],[5,14,0],[5,11,1],[6,13,0],[6,12,0],[7,15,0],[8,16,0],[9,11,0],[10,12,0],[15,17,0]]},{"w":8,"l":0,"p":23,"t":"","r":[[0,0,5,5,8],[-1,-1,8,0,7],[1,-1,1,9,9],[-1,1,1,3,9],[1,1,9,2,7],[-3,-1,1,7,5],[3,-1,1,2,2],[2,0,8,0,4],[-2,0,9,9,0],[0,-2,14,1,2],[-4,0,8,0,8],[4,0,1,5,5],[-5,-1,5,10,7],[5,-1,5,2,7],[-3,1,1,3,7],[3,1,8,0,0],[-2,-2,9,8,1],[2,-2,13,7,3]],"k":[[0,8,0],[0,4,0],[0,3,1],[0,2,0],[1,2,0],[1,5,0],[1,8,0],[1,9,0],[2,6,0],[2,17,0],[3,4,0],[3,14,0],[3,8,0],[4,15,0],[4,7,0],[5,12,1],[5,8,0],[5,10,0],[5,16,0],[6,13,0],[6,17,0],[7,11,0],[8,14,0],[9,17,0],[9,16,0],[10,14,0],[10,12,0],[11,15,0],[11,13,1]]},{"w":8,"l":0,"p":17,"t":"","r":[[0,0,1,3,9],[1,1,1,6,6],[-1,1,1,0,0],[0,2,8,0,1],[-3,1,9,1,3],[3,1,1,11,9],[-2,2,10,7,7],[2,2,1,7,7],[-2,0,5,9,8],[2,0,8,0,0],[-1,-1,1,8,3],[1,-1,9,10,5],[4,2,1,3,8],[-4,2,9,9,0],[5,1,8,0,7],[-5,1,5,7,7]],"k":[[0,9,0],[0,8,0],[0,1,0],[0,2,1],[0,11,0],[1,5,0],[2,4,0],[2,3,0],[2,8,1],[3,7,0],[3,6,0],[4,13,0],[5,14,0],[5,12,0],[5,9,0],[6,13,0],[7,12,1],[9,11,0],[10,11,0],[12,14,0],[13,15,0]]},{"w":8,"l":0,"p":18,"t":"","r":[[0,0,1,1,9],[1,-1,5,4,4],[-1,-1,9,6,5],[-1,1,8,0,7],[1,1,9,10,3],[-2,0,5,7,2],[2,0,5,11,8],[-3,1,13,7,4],[3,1,9,1,5],[-4,2,8,0,5],[4,2,14,5,1],[0,-2,8,0,8],[3,3,1,8,0],[-3,3,1,3,9],[5,3,8,0,2],[-5,3,5,9,3],[-4,0,1,8,1],[4,0,1,0,2]],"k":[[0,6,1],[0,5,0],[0,4,0],[0,2,0],[1,2,0],[1,6,1],[1,11,0],[2,5,0],[2,11,0],[3,4,0],[3,7,0],[4,8,0],[5,16,1],[5,7,0],[6,17,0],[6,8,0],[7,9,0],[7,16,0],[8,10,0],[9,13,0],[9,15,0],[10,14,0],[10,12,0],[12,14,0],[13,15,1]]},{"w":8,"l":1,"p":20,"t":"","r":[[0,0,1,5,8],[-1,0,9,4,5],[0,-1,1,11,0],[0,1,5,5,4],[-2,0,8,0,4],[-2,-1,13,8,2],[-1,-1,9,5,3],[-2,1,1,6,2],[0,-2,1,4,9],[1,0,8,0,3],[-1,1,13,8,9],[-3,-1,1,5,7],[1,-1,5,10,1],[2,-1,9,10,0],[1,-2,1,4,6],[-1,-2,8,0,1],[3,-1,8,0,6],[3,-2,5,11,5]],"k":[[0,9,0],[0,1,0],[0,3,1],[0,2,0],[1,4,0],[1,10,0],[1,6,0],[2,6,0],[2,8,0],[3,10,0],[4,7,0],[4,5,0],[5,6,0],[5,11,0],[6,15,0],[8,14,0],[8,15,0],[9,12,0],[12,13,0],[12,14,1],[13,16,0],[16,17,0]]},{"w":8,"l":0,"p":25,"t":"","r":[[0,0,9,1,8],[-2,0,1,5,5],[2,0,8,0,3],[-3,-1,1,3,0],[3,-1,1,3,7],[1,-1,1,0,4],[-1,-1,1,11,3],[0,-2,8,0,1],[1,1,13,9,5],[-1,1,1,4,2],[-4,0,9,1,4],[4,0,1,2,1],[6,0,5,3,5],[-6,0,1,9,9],[-4,-2,1,3,5],[4,-2,1,11,2],[0,2,13,9,8],[-3,1,13,10,0],[3,1,1,1,4]],"k":[[0,1,0],[0,8,0],[0,9,0],[0,5,0],[0,6,0],[1,10,0],[1,9,1],[1,6,0],[1,3,0],[2,18,0],[2,5,0],[3,6,1],[3,10,0],[3,14,0],[4,5,1],[4,11,0],[4,15,0],[5,6,0],[5,7,0],[6,7,0],[8,18,0],[8,9,0],[8,16,0],[9,17,0],[9,16,0],[10,13,0],[10,17,0],[11,12,0],[11,18,1]]},{"w":8,"l":0,"p":19,"t":"","r":[[0,0,8,0,4],[-1,1,9,7,3],[1,1,5,9,0],[-3,1,9,1,5],[3,1,5,1,6],[-4,0,5,10,7],[4,0,1,2,1],[-2,2,8,0,1],[2,2,5,4,7],[2,0,1,11,7],[-2,0,9,4,2],[0,2,13,7,5],[6,0,8,0,5],[-6,0,8,0,2],[4,2,9,3,9],[-4,2,1,7,0],[-5,1,5,5,9],[5,1,1,11,7]],"k":[[0,9,0],[0,10,0],[0,1,0],[1,2,0],[1,11,0],[1,7,0],[1,10,0],[2,4,0],[2,8,1],[3,16,0],[3,15,0],[3,5,0],[4,14,0],[4,6,0],[4,9,1],[5,10,0],[5,13,0],[5,16,1],[6,12,0],[6,9,0],[7,11,0],[8,14,0],[8,11,0],[12,17,0],[13,16,0],[14,17,0],[15,16,1]]},{"w":8,"l":0,"p":14,"t":"","r":[[0,0,5,5,1],[-1,-1,13,10,4],[1,-1,8,0,0],[0,-2,1,7,5],[-2,0,13,3,0],[2,0,1,4,4],[-3,-1,5,8,5],[3,-1,8,0,5],[3,1,1,2,5],[-3,1,1,11,3],[-1,-3,8,0,3],[1,-3,1,8,9],[2,-2,1,0,1],[-2,-2,9,7,2],[-1,1,9,4,2],[1,1,2,8,0]],"k":[[0,5,1],[0,4,0],[0,14,0],[0,2,0],[0,1,0],[1,6,0],[1,13,0],[2,5,0],[2,3,0],[3,12,0],[3,13,0],[3,11,1],[3,10,0],[4,14,0],[4,9,0],[5,15,1],[5,7,0],[7,12,0],[8,15,0],[10,11,0],[11,12,1]]},{"w":8,"l":1,"p":18,"t":"","r":[[0,0,8,0,4],[-1,0,1,7,8],[1,0,5,2,5],[1,1,1,0,1],[-1,1,8,0,3],[0,1,9,5,9],[2,0,9,10,0],[-2,0,9,4,5],[2,1,5,6,6],[-2,1,13,1,8],[-1,-1,9,2,7],[1,-1,1,7,1],[2,-1,1,10,5],[-2,-1,8,0,3],[0,-1,5,9,9],[0,2,8,0,3],[-1,2,1,5,6],[1,2,6,1,5]],"k":[[0,1,0],[0,5,0],[1,7,0],[1,10,0],[2,6,0],[2,3,1],[2,11,1],[3,5,0],[3,17,0],[4,5,0],[4,9,0],[4,16,0],[6,8,0],[6,12,0],[7,9,0],[7,13,0],[10,14,0],[10,13,0],[11,12,0],[15,17,0],[15,16,0]]},{"w":8,"l":0,"p":21,"t":"","r":[[0,0,9,7,5],[-2,0,5,3,1],[-3,-1,1,0,9],[-1,1,9,3,8],[1,1,2,0,6],[-4,0,1,5,0],[-3,1,14,9,2],[-5,1,1,7,1],[-1,-1,8,0,3],[-2,-2,1,8,2],[-5,-1,1,9,8],[-4,-2,1,5,4],[-6,0,8,0,5],[-6,-2,8,0,9],[-4,2,8,0,3],[0,-2,9,9,8],[-7,1,9,5,4],[-6,2,1,6,6]],"k":[[0,1,0],[0,4,0],[0,3,0],[0,8,0],[1,5,0],[1,3,0],[1,8,0],[1,2,1],[2,9,0],[2,11,0],[3,4,0],[3,6,0],[5,12,0],[5,7,0],[5,10,1],[6,14,0],[7,16,0],[7,14,0],[7,17,1],[7,12,0],[8,15,0],[9,15,0],[10,12,0],[10,11,1],[10,13,0],[11,13,0],[12,16,0],[16,17,0]]},{"w":8,"l":0,"p":20,"t":"","r":[[0,0,1,5,0],[-2,0,1,1,1],[2,0,5,7,3],[1,-1,1,10,7],[-1,-1,6,0,2],[-1,1,9,9,2],[1,1,8,0,7],[4,0,2,1,8],[-4,0,1,3,7],[-3,1,8,0,9],[3,1,8,0,0],[5,1,9,5,2],[-5,1,1,11,6],[-3,-1,8,0,4],[3,-1,9,0,1],[-2,-2,9,1,1],[2,-2,13,11,8],[0,-2,1,3,5]],"k":[[0,2,0],[0,1,0],[0,6,0],[0,5,0],[0,3,1],[0,4,0],[1,8,1],[1,5,0],[1,4,0],[1,13,0],[2,7,1],[2,10,0],[2,6,0],[2,14,0],[2,3,0],[3,14,0],[3,17,1],[4,17,0],[5,6,0],[5,9,0],[7,11,0],[7,10,0],[8,9,0],[8,12,0],[10,11,0],[13,15,0],[14,16,0],[15,17,0],[16,17,0]]},{"w":8,"l":0,"p":23,"t":"","r":[[0,0,5,1,2],[-2,0,9,9,6],[2,0,5,5,8],[-3,1,1,4,1],[3,1,1,6,9],[1,1,8,0,1],[-1,1,1,2,4],[-4,0,9,1,3],[4,0,9,1,3],[-1,-1,9,8,0],[1,-1,1,9,9],[-2,2,1,5,7],[2,2,1,8,2],[-3,-1,9,7,9],[3,-1,2,6,2],[-5,-1,8,0,1],[5,-1,8,0,4],[0,2,8,0,5]],"k":[[0,2,0],[0,5,0],[0,6,1],[1,6,0],[1,3,0],[1,13,0],[2,8,0],[2,4,0],[2,5,0],[2,14,0],[2,10,1],[3,6,0],[3,11,1],[3,7,0],[4,12,0],[4,8,0],[5,6,0],[6,11,0],[7,13,0],[7,15,0],[8,16,0],[8,14,0],[9,10,0],[9,13,0],[10,14,1],[11,17,0],[12,17,0],[13,15,0],[14,16,0]]},{"w":8,"l":0,"p":25,"t":"","r":[[0,0,5,7,5],[2,0,1,1,3],[-2,0,9,1,2],[-1,1,1,10,9],[1,1,13,3,1],[-2,2,9,3,7],[2,2,8,0,5],[-4,0,1,8,9],[4,0,8,0,4],[-3,1,1,11,8],[3,1,9,2,9],[1,-1,8,0,6],[-1,-1,1,7,1],[-4,2,5,9,5],[4,2,5,2,6],[0,2,13,11,4],[3,-1,1,9,1],[-3,-1,8,0,3],[0,-2,5,11,5]],"k":[[0,4,0],[0,3,1],[0,11,0],[1,8,0],[1,10,0],[1,4,0],[1,16,1],[2,7,0],[2,3,0],[2,9,0],[2,12,0],[2,17,0],[3,4,0],[3,9,0],[3,15,0],[3,5,0],[4,10,0],[4,15,0],[5,15,0],[5,13,0],[5,9,0],[6,14,0],[6,15,0],[6,10,0],[7,9,0],[7,17,0],[8,10,0],[9,13,1],[11,16,0],[11,18,0],[12,17,0],[12,18,1]]},{"w":9,"l":0,"p":23,"t":"اقرأ اللوحة كاملة قبل أول حركة. كل لفّة محسوبة.","r":[[0,0,9,9,2],[-1,1,1,2,7],[1,1,1,0,3],[2,0,5,11,1],[-2,0,9,11,8],[-3,1,9,6,2],[3,1,5,9,0],[0,2,1,5,4],[-4,2,5,11,4],[4,2,8,0,6],[2,2,9,6,2],[-2,2,13,5,3],[-4,0,8,0,7],[4,0,5,3,7],[6,0,1,5,4],[-6,0,5,3,3],[1,-1,1,9,8],[-1,-1,5,6,5]],"k":[[0,3,0],[0,4,0],[0,2,0],[0,1,0],[0,16,0],[0,17,0],[1,2,0],[1,5,0],[1,7,1],[1,11,0],[1,4,0],[2,6,1],[2,10,0],[2,7,0],[3,13,1],[3,6,0],[3,16,0],[4,12,0],[4,5,0],[5,11,0],[6,9,0],[6,10,0],[7,11,0],[8,11,0],[9,10,0],[12,15,0],[13,14,0],[16,17,1]]},{"w":9,"l":0,"p":21,"t":"","r":[[0,0,1,3,3],[1,1,8,0,2],[-1,-1,1,9,9],[-1,1,1,1,0],[-3,1,13,3,9],[-3,-1,1,7,2],[0,2,1,1,1],[-2,0,8,0,4],[1,-1,2,10,1],[-2,2,8,0,2],[2,2,5,9,9],[-1,3,9,3,9],[1,3,10,2,3],[-2,-2,1,0,8],[2,0,9,2,8],[-4,0,10,11,1],[0,-2,1,1,4],[-5,1,8,0,8]],"k":[[0,1,0],[0,3,0],[0,8,1],[0,2,0],[1,3,0],[1,10,0],[1,14,0],[2,8,0],[2,7,0],[2,16,0],[2,13,0],[3,4,0],[3,6,1],[3,9,0],[3,7,0],[4,17,0],[4,15,0],[5,7,0],[5,13,0],[6,10,1],[6,9,0],[6,12,0],[6,11,0],[7,15,0],[8,14,0],[9,11,0],[10,12,0],[11,12,0],[13,16,1],[15,17,0]]},{"w":9,"l":0,"p":22,"t":"","r":[[0,0,5,5,2],[2,0,8,0,4],[-2,0,5,5,4],[1,-1,5,1,5],[-1,-1,1,11,3],[-2,-2,1,7,2],[2,-2,9,5,6],[-1,1,1,11,8],[1,1,8,0,3],[3,-1,13,10,8],[-3,-1,13,5,1],[0,-2,8,0,0],[3,1,2,3,1],[-3,1,9,1,2],[-4,0,8,0,5],[4,0,1,4,2],[-1,-3,1,5,4],[1,-3,2,5,9],[0,-4,10,9,1]],"k":[[0,8,0],[0,7,1],[0,3,1],[0,4,0],[1,15,0],[1,12,0],[1,3,0],[2,14,0],[2,4,1],[2,10,0],[3,9,0],[3,4,0],[3,11,0],[4,10,0],[4,5,0],[5,11,0],[5,16,0],[6,11,0],[6,9,0],[6,17,0],[7,8,0],[7,13,0],[8,12,0],[9,15,0],[10,14,0],[11,16,0],[12,15,1],[13,14,0],[16,18,0],[17,18,0]]},{"w":9,"l":1,"p":20,"t":"","r":[[0,0,9,7,8],[0,-1,9,1,9],[1,0,1,10,6],[-1,0,13,11,3],[0,1,1,8,2],[-1,1,8,0,9],[1,1,8,0,1],[0,2,5,8,1],[0,3,5,8,2],[-1,3,1,2,4],[1,3,1,2,6],[-1,2,13,10,0],[1,2,13,6,4],[-1,-1,8,0,5],[1,-1,8,0,0],[0,4,1,3,4],[-1,4,5,7,9],[1,4,1,10,5],[0,-2,5,1,3]],"k":[[0,3,0],[0,4,0],[0,1,0],[1,14,0],[1,13,0],[1,18,0],[2,14,0],[3,13,0],[4,6,0],[4,5,0],[4,7,1],[5,11,0],[6,12,0],[7,8,0],[8,10,1],[8,9,0],[8,15,0],[9,16,0],[9,11,0],[10,17,0],[10,12,0],[15,17,0],[15,16,0]]},{"w":9,"l":0,"p":17,"t":"","r":[[0,0,13,3,8],[-1,-1,8,0,4],[1,-1,5,11,9],[2,0,1,3,6],[-2,0,1,11,5],[3,-1,13,1,2],[-3,-1,8,0,2],[-1,1,1,4,3],[1,1,2,5,0],[0,2,8,0,7],[4,0,9,0,7],[-4,0,5,3,3],[5,-1,9,7,3],[-5,-1,1,5,4],[2,-2,2,11,7],[-2,-2,1,8,9],[0,-2,1,2,5]],"k":[[0,3,0],[0,4,0],[0,8,0],[0,7,0],[0,2,0],[0,1,0],[1,4,0],[1,16,0],[1,15,0],[2,5,0],[2,3,1],[3,10,0],[3,8,0],[4,11,0],[4,7,1],[5,12,0],[5,10,0],[5,14,0],[6,13,0],[6,15,0],[7,8,1],[7,9,0],[8,9,0],[10,12,0],[15,16,1]]},{"w":9,"l":0,"p":25,"t":"","r":[[0,0,8,0,2],[2,0,1,1,5],[-2,0,1,9,7],[4,0,5,0,2],[-4,0,1,11,9],[-3,1,8,0,1],[3,1,9,6,4],[4,2,9,11,3],[-4,2,1,4,2],[-3,-1,13,3,3],[3,-1,1,3,1],[-1,-1,1,1,6],[1,-1,9,8,4],[-5,1,1,1,8],[5,1,9,10,1],[3,3,1,11,1],[-3,3,5,5,7],[6,2,8,0,9],[-6,2,8,0,0]],"k":[[0,2,0],[0,12,0],[0,11,0],[1,6,0],[1,10,1],[1,12,0],[2,4,0],[2,5,0],[2,11,0],[2,9,0],[3,6,0],[3,10,1],[4,5,0],[4,13,1],[4,9,0],[5,8,0],[6,14,0],[6,7,0],[7,17,0],[7,15,0],[7,14,0],[8,18,0],[8,16,0],[8,13,1],[9,11,0],[10,12,0],[11,12,0],[13,18,0],[14,17,0]]},{"w":9,"l":0,"p":24,"t":"","r":[[0,0,8,0,6],[1,-1,9,5,1],[-1,-1,10,3,7],[0,-2,9,3,3],[-2,0,1,7,9],[-1,1,1,2,3],[1,1,5,7,7],[-2,-2,1,7,4],[-1,-3,13,5,6],[2,-2,1,9,0],[1,-3,1,3,8],[0,-4,8,0,0],[3,-3,13,5,7],[-3,-1,1,2,5],[4,-2,8,0,6],[5,-3,5,7,3],[-3,-3,8,0,3],[6,-2,1,5,4],[4,-4,5,0,8]],"k":[[0,4,0],[0,6,0],[0,1,0],[0,2,0],[1,2,0],[1,9,0],[1,3,0],[2,13,0],[2,4,0],[3,9,0],[3,7,0],[3,10,0],[3,8,0],[4,5,0],[4,13,1],[5,6,1],[7,13,0],[7,8,0],[7,16,0],[8,10,0],[8,16,0],[8,11,0],[9,14,0],[9,12,0],[9,10,1],[10,12,0],[10,11,0],[12,15,0],[12,18,0],[14,15,0],[15,17,0],[15,18,1]]},{"w":9,"l":1,"p":20,"t":"","r":[[0,0,8,0,0],[0,1,9,4,5],[-1,1,1,11,9],[1,1,1,2,2],[-1,0,1,9,6],[1,0,13,4,4],[2,1,1,8,5],[-2,1,5,2,0],[-3,1,5,10,1],[3,1,8,0,2],[-2,0,8,0,5],[2,0,5,2,3],[-3,0,1,9,9],[3,0,13,11,8],[1,2,9,7,3],[-1,2,1,2,5],[2,2,8,0,8],[-2,2,1,2,9],[0,2,9,5,7]],"k":[[0,5,0],[0,4,0],[0,1,0],[1,3,0],[1,2,0],[1,18,0],[2,7,1],[2,15,0],[2,4,0],[4,10,0],[5,11,0],[6,9,0],[6,16,0],[6,11,1],[7,17,0],[7,10,0],[8,12,0],[9,13,0],[10,12,0],[11,13,0],[14,16,0],[14,18,0],[15,18,0],[15,17,0]]},{"w":9,"l":0,"p":25,"t":"","r":[[0,0,9,5,0],[1,-1,1,9,3],[-1,-1,9,4,9],[2,0,1,11,1],[-2,0,1,5,2],[1,1,1,9,7],[-1,1,1,6,3],[3,1,13,3,4],[-3,1,6,5,6],[3,-1,8,0,7],[-3,-1,8,0,8],[-4,0,5,11,9],[4,0,8,0,3],[-5,1,8,0,4],[5,1,5,10,8],[0,2,13,8,6],[-2,2,9,7,2],[2,2,1,3,3],[0,-2,5,6,4]],"k":[[0,4,0],[0,5,0],[0,6,0],[0,2,0],[1,9,0],[1,2,0],[1,3,0],[1,18,1],[2,10,0],[2,18,0],[3,12,0],[3,7,0],[3,5,0],[3,9,0],[4,11,0],[4,6,0],[4,8,0],[4,10,0],[5,7,0],[5,6,0],[5,17,1],[5,15,0],[6,8,1],[6,16,0],[7,14,0],[7,17,0],[8,13,0],[8,16,0],[8,11,1],[10,11,0],[11,13,0],[12,14,0],[15,17,0],[15,16,0]]},{"w":9,"l":0,"p":19,"t":"","r":[[0,0,13,11,1],[-1,-1,8,0,7],[1,-1,1,10,4],[-1,1,1,4,0],[1,1,1,7,6],[0,2,1,3,5],[0,-2,1,8,5],[2,0,9,9,8],[-2,0,9,11,3],[-3,1,8,0,8],[3,1,1,1,1],[3,-1,2,10,9],[-3,-1,5,11,8],[4,0,5,5,6],[-4,0,13,6,5],[-5,-1,1,11,6],[5,-1,1,2,4]],"k":[[0,7,0],[0,8,0],[0,2,0],[0,1,0],[1,8,0],[2,11,1],[2,7,0],[2,6,0],[3,4,1],[3,9,0],[3,5,0],[4,10,0],[4,7,0],[7,10,0],[7,11,0],[8,9,0],[8,12,0],[9,14,0],[10,13,1],[11,16,0],[11,13,0],[12,15,1],[14,15,0]]},{"w":9,"l":0,"p":23,"t":"","r":[[0,0,1,4,4],[1,1,1,11,1],[-1,1,5,3,7],[0,2,9,1,2],[-3,1,8,0,5],[3,1,8,0,6],[1,-1,1,8,5],[-1,-1,8,0,8],[-2,2,9,7,6],[2,2,1,5,4],[-1,3,8,0,5],[1,3,5,11,0],[0,4,5,7,1],[3,3,13,4,9],[-3,3,14,3,2],[-2,-2,1,9,9],[2,-2,1,2,6],[2,0,1,0,0],[-2,0,9,8,3]],"k":[[0,18,0],[0,2,1],[0,6,0],[0,7,0],[1,5,0],[1,2,0],[1,9,1],[1,17,0],[2,3,0],[2,18,0],[3,9,0],[3,8,0],[3,11,0],[4,8,0],[4,18,0],[5,9,0],[5,17,0],[6,7,0],[6,17,1],[6,16,0],[7,18,0],[7,15,0],[8,10,0],[8,14,0],[9,13,0],[9,11,0],[10,11,0],[10,14,0],[10,12,0],[11,13,0],[11,12,1]]},{"w":9,"l":1,"p":21,"t":"","r":[[0,0,9,10,8],[-1,0,5,11,4],[1,0,8,0,5],[1,-1,9,10,8],[1,1,1,4,9],[0,-1,8,0,9],[-1,-1,1,2,6],[0,1,1,8,6],[-1,1,13,8,2],[2,1,8,0,4],[2,0,9,11,7],[2,-1,9,1,5],[-1,2,1,4,6],[-2,-1,1,8,3],[2,-2,1,9,4],[2,2,6,8,6],[1,2,1,1,7],[1,-2,2,10,6],[0,2,8,0,4]],"k":[[0,2,0],[0,1,0],[0,7,0],[0,5,0],[1,8,0],[1,6,1],[2,10,0],[3,11,0],[3,5,0],[3,17,0],[4,9,0],[4,16,1],[5,6,0],[6,13,0],[7,8,0],[7,18,0],[8,12,0],[9,10,0],[10,11,0],[11,14,0],[12,18,0],[15,16,0],[16,18,0]]},{"w":9,"l":0,"p":25,"t":"","r":[[0,0,1,3,7],[-1,1,9,11,0],[1,1,1,5,9],[-2,0,1,11,1],[2,0,1,4,6],[1,-1,5,7,5],[-1,-1,5,8,8],[-3,1,9,4,8],[3,1,5,3,3],[-4,0,8,0,9],[4,0,1,1,9],[-5,-1,13,1,5],[5,-1,8,0,3],[4,2,8,0,5],[-4,2,1,6,2],[2,2,9,4,4],[-2,2,9,2,4],[6,-2,1,2,9],[-6,-2,5,4,9]],"k":[[0,4,0],[0,3,0],[0,2,0],[0,1,0],[0,5,1],[1,2,0],[1,7,0],[1,16,0],[1,3,0],[2,8,0],[2,15,0],[2,4,1],[3,9,0],[3,6,1],[4,10,0],[4,8,0],[4,5,0],[5,6,0],[7,16,0],[7,9,0],[8,13,0],[8,15,0],[8,10,1],[9,11,0],[10,12,0],[11,18,0],[12,17,0],[13,15,0],[14,16,0]]},{"w":9,"l":0,"p":25,"t":"","r":[[0,0,1,9,0],[-1,-1,5,11,1],[1,-1,8,0,4],[2,0,1,11,7],[-2,0,5,7,8],[4,0,9,7,9],[-4,0,1,1,7],[3,-1,5,9,6],[-3,-1,8,0,5],[-1,1,9,1,7],[1,1,9,11,3],[4,-2,13,7,7],[-4,-2,5,4,2],[3,1,9,5,5],[-3,1,8,0,3],[5,-1,5,11,4],[-5,-1,1,9,4],[0,2,8,0,2],[0,-2,1,8,5]],"k":[[0,9,0],[0,2,0],[0,1,1],[1,2,0],[1,8,0],[1,4,0],[1,18,0],[2,7,0],[2,3,0],[2,18,0],[3,5,0],[3,13,0],[3,10,0],[3,7,1],[4,6,0],[4,9,0],[4,14,0],[4,8,0],[5,13,0],[5,15,0],[5,7,0],[6,8,0],[6,16,1],[7,15,0],[7,11,0],[8,16,0],[8,12,0],[9,10,0],[9,14,0],[9,17,0],[10,13,0],[10,17,0],[11,15,0],[12,16,1]]},{"w":9,"l":0,"p":17,"t":"","r":[[0,0,9,7,8],[2,0,1,2,2],[-2,0,5,5,2],[3,1,1,0,9],[-3,1,1,7,8],[1,1,1,11,7],[-1,1,9,5,6],[5,1,9,11,7],[-5,1,1,6,0],[1,-1,5,11,3],[-1,-1,2,8,4],[-6,2,1,7,7],[6,2,8,0,6],[-4,2,8,0,5],[4,2,5,5,2],[4,0,9,11,8],[-4,0,8,0,4]],"k":[[0,5,0],[0,6,0],[0,9,0],[0,10,0],[1,15,0],[1,3,1],[1,9,0],[2,16,0],[2,4,1],[2,10,1],[3,5,0],[3,14,1],[3,15,0],[4,8,0],[4,13,0],[4,16,0],[5,6,0],[7,12,0],[7,15,0],[8,16,0],[9,10,0],[11,13,0],[12,14,0]]},{"w":9,"l":1,"p":19,"t":"","r":[[0,0,1,1,5],[1,0,1,11,1],[-1,0,1,8,4],[0,-1,9,1,3],[2,0,8,0,9],[-2,0,1,8,1],[-1,-1,5,7,9],[1,-1,5,1,0],[1,-2,9,10,5],[-1,-2,5,9,0],[2,-2,5,3,4],[-2,-2,8,0,7],[2,-1,9,8,2],[-2,-1,1,2,8],[-1,1,9,7,2],[1,1,9,2,5],[0,1,8,0,1],[0,-2,8,0,1],[0,-3,1,9,7]],"k":[[0,1,0],[0,2,0],[0,16,0],[0,3,0],[1,4,0],[1,15,0],[1,7,1],[2,5,0],[2,14,0],[2,6,1],[3,7,0],[3,17,0],[4,12,0],[6,13,0],[7,12,0],[7,8,0],[8,10,0],[8,17,0],[9,11,0],[11,13,0],[14,16,0],[15,16,0],[17,18,0]]},{"w":9,"l":0,"p":25,"t":"","r":[[0,0,10,2,8],[-2,0,5,7,6],[-1,1,8,0,0],[-3,-1,9,9,7],[-1,-1,1,3,5],[1,-1,9,5,1],[-2,-2,8,0,9],[2,-2,1,2,5],[-4,-2,13,9,5],[-4,0,1,5,0],[-5,-3,5,9,0],[-3,1,1,9,9],[-5,1,9,9,1],[-6,2,8,0,5],[-4,2,1,4,4],[-7,3,1,6,0],[-5,-1,8,0,2],[-5,3,1,1,1],[-1,-3,1,3,0]],"k":[[0,2,0],[0,5,0],[0,4,0],[1,9,0],[1,2,0],[1,11,1],[1,4,1],[1,3,0],[2,11,0],[3,4,0],[3,16,0],[3,9,0],[3,6,0],[3,8,0],[4,5,0],[4,6,0],[5,7,0],[6,8,0],[6,18,0],[8,10,0],[9,11,0],[9,12,0],[9,16,0],[11,12,0],[11,14,0],[12,14,0],[12,13,0],[13,17,0],[13,15,0],[14,17,1],[15,17,1]]},{"w":9,"l":0,"p":24,"t":"","r":[[0,0,5,5,3],[-1,-1,1,7,6],[1,-1,1,4,4],[-3,-1,13,7,3],[3,-1,8,0,0],[2,0,1,9,9],[-2,0,1,4,1],[0,-2,8,0,8],[-1,1,1,4,4],[1,1,9,5,1],[3,1,8,0,3],[-3,1,1,11,6],[-4,0,1,8,5],[4,0,9,10,4],[-2,-2,9,5,7],[2,-2,9,10,1],[5,1,5,6,9],[-5,1,8,0,2],[0,2,5,1,6]],"k":[[0,5,0],[0,9,0],[0,8,0],[0,2,1],[1,2,0],[1,6,0],[1,7,0],[1,14,0],[2,5,1],[2,15,0],[3,6,0],[3,12,0],[3,14,0],[4,13,0],[4,5,0],[5,13,0],[5,10,0],[5,9,0],[6,12,1],[6,8,0],[7,15,0],[7,14,0],[8,9,0],[8,11,1],[9,10,0],[9,18,0],[10,13,0],[11,17,0],[11,12,0],[12,17,0],[13,16,0]]},{"w":9,"l":0,"p":25,"t":"","r":[[0,0,8,0,4],[-2,0,13,11,1],[2,0,1,11,7],[3,1,5,5,1],[-3,1,1,8,0],[-4,0,1,1,4],[4,0,13,2,0],[1,1,1,2,5],[-1,1,9,7,8],[-5,1,1,9,3],[5,1,8,0,4],[-4,2,9,3,2],[4,2,1,11,0],[6,2,5,1,6],[-6,2,1,1,5],[5,3,9,7,3],[-5,3,8,0,4],[0,2,8,0,6],[6,0,1,5,7],[-6,0,1,6,9]],"k":[[0,1,0],[0,7,0],[0,8,0],[1,5,0],[1,8,0],[1,4,0],[2,6,0],[2,3,1],[2,7,0],[3,10,0],[3,12,0],[3,6,0],[4,8,0],[4,11,0],[4,5,1],[5,19,0],[6,18,0],[7,8,0],[7,17,0],[8,17,0],[9,11,0],[9,14,1],[10,13,0],[10,12,0],[10,18,0],[11,14,0],[11,16,0],[12,13,1],[12,15,0],[13,15,0],[14,16,0]]},{"w":9,"l":0,"p":30,"t":"","r":[[0,0,1,9,6],[1,1,8,0,7],[-1,1,1,9,1],[0,2,1,3,2],[-2,2,8,0,5],[2,2,1,7,3],[-1,3,1,1,3],[1,3,8,0,9],[-2,0,5,11,2],[2,0,9,7,1],[0,4,5,0,5],[1,-1,5,10,0],[-1,-1,8,0,5],[-3,1,9,5,9],[3,1,1,5,0],[-3,-1,9,5,7],[3,-1,5,3,6],[-4,0,1,8,4],[4,0,13,7,2],[0,-2,9,7,6]],"k":[[0,9,0],[0,8,0],[0,2,0],[0,11,1],[0,12,0],[1,14,0],[1,2,0],[1,5,0],[1,9,0],[2,13,0],[2,3,0],[2,4,0],[2,8,0],[3,5,1],[3,4,0],[3,7,0],[3,6,0],[4,6,0],[5,7,0],[5,14,1],[6,7,0],[6,10,1],[7,10,0],[8,17,0],[8,13,0],[8,12,0],[8,15,0],[9,18,0],[9,14,0],[9,11,0],[11,16,0],[11,19,0],[12,19,0],[13,17,0],[14,18,0],[15,17,0]]},{"w":10,"l":0,"p":24,"t":"العرش: أصعب مراحل رينجورا. لا يوجد ما يُشترى هنا بالجواهر إلا التلميح.","r":[[0,0,8,0,2],[2,0,1,11,5],[-2,0,1,3,0],[1,1,1,3,3],[-1,1,1,7,4],[-1,-1,5,1,5],[1,-1,9,11,1],[-3,-1,13,11,4],[3,-1,5,3,3],[2,-2,9,3,5],[-2,-2,13,3,1],[-3,1,5,10,3],[3,1,1,3,9],[-4,0,8,0,9],[4,0,8,0,1],[4,-2,1,8,7],[-4,-2,13,3,7],[0,2,8,0,5],[0,-2,1,9,4]],"k":[[0,1,0],[0,2,0],[0,3,0],[0,5,0],[1,14,0],[1,12,1],[1,6,0],[2,13,0],[2,4,0],[2,11,1],[2,7,0],[3,12,0],[3,4,1],[3,17,0],[4,17,0],[5,7,0],[5,18,1],[5,10,0],[6,8,0],[6,9,0],[7,13,0],[7,10,0],[7,16,0],[9,15,0],[9,18,0],[10,18,0],[10,16,0],[11,13,0],[12,14,0]]},{"w":10,"l":0,"p":25,"t":"","r":[[0,0,1,5,5],[-2,0,5,3,3],[-3,1,1,1,9],[-4,0,1,11,2],[-3,-1,1,11,0],[2,0,9,2,6],[-1,1,13,1,7],[3,-1,9,6,5],[-5,-1,1,11,7],[4,-2,5,0,9],[-1,-1,8,0,1],[4,0,8,0,0],[-6,0,8,0,3],[1,1,9,11,8],[-5,1,5,0,6],[-4,-2,5,11,5],[-2,-2,5,1,3],[1,-1,8,0,7],[-6,-2,9,3,6]],"k":[[0,5,0],[0,1,1],[0,13,0],[0,6,0],[0,17,0],[0,10,0],[1,3,0],[1,6,0],[1,2,0],[1,10,0],[1,4,0],[2,6,0],[2,14,1],[2,3,0],[3,12,0],[3,14,0],[3,4,0],[3,8,1],[4,10,0],[4,16,1],[5,11,0],[5,13,0],[5,7,0],[5,17,0],[6,13,0],[7,11,0],[7,9,0],[8,12,0],[8,15,0],[8,18,0],[15,16,0],[15,18,0]]},{"w":10,"l":0,"p":24,"t":"","r":[[0,0,13,9,7],[-1,-1,8,0,2],[1,-1,9,3,1],[-3,-1,1,5,3],[3,-1,5,2,3],[2,-2,1,8,2],[-2,-2,9,8,4],[-1,1,8,0,9],[1,1,1,3,3],[2,0,8,0,9],[-2,0,1,9,5],[4,-2,6,4,0],[-4,-2,1,7,6],[0,2,1,2,7],[3,1,8,0,1],[-3,1,13,9,7],[-2,2,1,3,1],[2,2,1,5,2],[0,-2,13,11,7]],"k":[[0,10,0],[0,8,0],[0,7,0],[0,2,0],[0,1,0],[1,10,0],[2,4,0],[2,9,0],[2,5,0],[2,18,0],[3,10,1],[3,12,0],[4,11,1],[4,5,1],[5,11,0],[6,18,0],[6,12,0],[7,8,0],[7,15,0],[7,13,0],[7,10,0],[8,14,0],[8,17,1],[8,13,0],[8,9,0],[10,15,0],[13,16,0],[14,17,0],[15,16,0]]},{"w":10,"l":1,"p":23,"t":"","r":[[0,0,5,5,1],[0,1,8,0,8],[-1,0,8,0,9],[1,0,1,8,5],[-1,1,9,4,6],[1,1,1,11,9],[-2,0,9,1,5],[2,0,1,11,6],[0,-1,9,10,3],[2,1,1,7,0],[-2,1,9,6,0],[-2,2,9,6,9],[2,2,1,2,5],[1,2,8,0,8],[-1,2,1,4,2],[2,3,1,10,3],[-2,3,1,7,7],[1,-1,8,0,4],[-1,-1,1,5,5]],"k":[[0,3,1],[0,2,0],[0,1,0],[0,8,0],[1,5,0],[1,4,0],[2,6,0],[2,4,0],[2,18,0],[3,5,0],[3,17,0],[4,10,0],[4,14,0],[5,9,0],[5,13,0],[6,10,0],[7,9,0],[8,17,0],[8,18,0],[9,12,1],[10,11,0],[11,14,0],[11,16,0],[12,13,0],[12,15,0]]},{"w":10,"l":0,"p":18,"t":"","r":[[0,0,1,8,3],[2,0,13,0,8],[-2,0,9,9,0],[1,1,1,7,6],[-1,1,1,6,2],[2,2,1,0,5],[-2,2,8,0,8],[0,2,1,5,7],[1,-1,2,9,9],[-1,-1,1,5,7],[-1,3,1,5,6],[1,3,13,5,8],[3,-1,1,2,5],[-3,-1,8,0,8],[3,3,5,7,1],[-3,3,13,5,4],[0,-2,8,0,0]],"k":[[0,2,0],[0,3,0],[0,4,1],[1,3,0],[1,12,0],[1,8,0],[2,4,0],[2,9,0],[2,13,0],[3,5,0],[3,7,0],[4,7,0],[5,7,1],[5,14,0],[5,11,0],[6,7,0],[6,15,0],[7,11,0],[7,10,1],[8,9,1],[8,16,0],[9,13,0],[9,16,0],[10,15,0]]},{"w":10,"l":0,"p":26,"t":"","r":[[0,0,8,0,4],[-1,-1,13,7,3],[1,-1,2,5,1],[2,0,13,5,2],[-2,0,1,5,2],[1,1,8,0,8],[-1,1,5,5,5],[-3,-1,9,9,1],[3,-1,13,7,0],[-5,-1,1,5,0],[5,-1,9,3,9],[0,-2,1,7,6],[-4,-2,1,10,6],[4,-2,5,3,8],[-2,-2,5,7,8],[2,-2,1,1,4],[0,2,1,6,7],[6,-2,8,0,4],[-6,-2,8,0,2]],"k":[[0,3,0],[0,4,0],[0,1,0],[1,2,0],[1,7,0],[1,4,0],[1,11,0],[1,14,0],[2,8,0],[2,3,0],[2,15,1],[2,11,0],[3,5,0],[3,8,0],[4,6,1],[4,7,0],[5,6,0],[5,16,0],[6,16,0],[7,9,0],[7,14,0],[7,12,0],[8,10,0],[8,13,0],[9,12,1],[9,18,0],[10,17,0],[10,13,0],[11,15,0],[11,14,0],[12,18,0],[13,17,0],[13,15,1]]},{"w":10,"l":0,"p":24,"t":"","r":[[0,0,8,0,3],[-1,1,1,4,6],[-2,2,1,1,8],[-3,1,1,1,3],[-2,0,1,9,0],[2,0,13,1,5],[-4,0,1,11,1],[1,1,5,11,8],[3,1,8,0,9],[2,2,2,1,6],[0,2,1,3,5],[-3,-1,1,10,3],[4,2,13,10,8],[4,0,9,5,1],[-1,3,8,0,1],[5,-1,9,10,7],[7,-1,5,8,4],[-4,2,8,0,7],[-5,1,13,1,6]],"k":[[0,4,0],[0,7,0],[1,7,0],[1,3,0],[1,10,1],[1,4,0],[2,10,0],[2,17,0],[2,14,0],[2,3,0],[3,18,0],[3,17,0],[3,4,0],[4,6,1],[4,11,0],[5,13,0],[5,7,0],[6,18,0],[6,11,1],[7,8,0],[7,9,1],[7,10,0],[8,12,0],[8,9,0],[8,13,0],[9,12,0],[9,10,0],[10,14,0],[13,15,0],[15,16,0],[17,18,0]]},{"w":10,"l":1,"p":22,"t":"","r":[[0,0,13,7,1],[1,0,1,5,8],[-1,0,9,2,9],[1,1,9,2,5],[-1,1,1,8,1],[0,1,8,0,9],[-1,2,1,1,6],[1,2,5,6,7],[2,0,9,1,7],[-2,0,8,0,0],[2,1,8,0,2],[-2,1,1,2,6],[3,0,9,1,0],[-3,0,1,7,5],[-2,-1,5,8,2],[2,-1,1,1,6],[3,-1,8,0,9],[-3,-1,1,9,3],[1,-1,1,5,7],[-1,-1,5,1,5]],"k":[[0,1,0],[0,2,0],[0,5,0],[1,8,0],[1,3,0],[1,18,1],[2,9,0],[2,4,0],[2,19,0],[3,10,0],[3,5,0],[3,7,0],[4,6,0],[8,12,0],[8,10,0],[8,15,0],[9,13,0],[9,11,0],[9,14,0],[12,16,0],[13,17,0],[14,19,1],[14,17,0],[15,16,0],[15,18,0]]},{"w":10,"l":0,"p":28,"t":"","r":[[0,0,5,3,6],[1,1,8,0,2],[-1,1,1,2,5],[-2,2,5,7,9],[2,2,1,3,4],[4,2,9,6,9],[-4,2,9,5,4],[3,1,9,1,3],[-3,1,1,2,2],[3,3,8,0,2],[-3,3,8,0,6],[1,-1,1,1,7],[-1,-1,9,1,5],[2,0,8,0,5],[-2,0,1,11,8],[-1,3,9,1,2],[1,3,5,11,3],[5,3,1,5,1],[-5,3,1,7,8],[0,2,5,11,1]],"k":[[0,13,0],[0,1,0],[0,11,0],[1,7,0],[1,2,0],[1,4,0],[1,19,0],[2,8,0],[2,19,1],[2,14,1],[3,19,0],[3,6,0],[3,15,0],[3,10,0],[3,8,1],[4,19,0],[4,9,0],[4,16,1],[4,7,0],[5,17,0],[5,9,0],[5,7,0],[6,10,0],[6,8,0],[7,13,0],[8,14,0],[9,16,0],[10,15,0],[10,18,0],[11,12,0],[11,13,0],[12,14,0],[15,16,0],[15,19,0],[16,19,0]]},{"w":10,"l":0,"p":20,"t":"","r":[[0,0,1,11,3],[-1,1,1,11,4],[1,1,5,7,1],[-2,0,5,5,5],[2,0,8,0,8],[-3,1,1,11,6],[3,1,9,2,4],[-4,0,9,10,9],[4,0,10,7,2],[6,0,8,0,7],[-6,0,1,10,1],[-5,1,8,0,3],[5,1,5,7,3],[-2,2,1,7,1],[2,2,5,8,7],[4,2,1,1,6],[-4,2,9,9,2],[0,2,1,8,9]],"k":[[0,2,0],[0,1,1],[1,2,0],[1,5,0],[1,13,0],[1,3,0],[2,14,1],[2,17,0],[2,4,0],[3,7,0],[3,5,1],[4,6,0],[5,13,0],[5,16,0],[5,7,0],[6,12,0],[6,14,0],[6,8,0],[8,9,0],[8,12,0],[9,12,0],[10,11,0],[11,16,0],[13,17,1],[13,16,0],[14,15,0]]},{"w":10,"l":0,"p":28,"t":"","r":[[0,0,1,10,4],[-1,1,1,10,9],[1,1,1,3,5],[-3,1,1,9,8],[3,1,9,7,4],[5,1,9,3,9],[-5,1,1,7,9],[-1,-1,1,10,9],[1,-1,5,11,2],[4,0,8,0,3],[-4,0,9,1,4],[6,0,5,8,6],[-6,0,8,0,3],[-4,2,9,7,4],[4,2,9,5,5],[-2,2,1,9,6],[2,2,5,4,1],[2,0,1,10,6],[-2,0,8,0,5],[0,2,8,0,3]],"k":[[0,17,1],[0,18,0],[0,2,0],[0,7,0],[1,2,0],[1,3,1],[1,15,0],[1,18,0],[2,4,0],[2,16,1],[2,19,0],[2,17,0],[3,6,0],[3,15,0],[3,13,0],[3,18,0],[3,10,0],[4,5,0],[4,14,0],[5,14,0],[5,9,0],[6,13,0],[6,10,0],[6,12,0],[7,8,1],[7,18,0],[8,17,0],[9,11,0],[10,12,0],[13,15,0],[14,16,0],[15,19,0],[16,19,0]]},{"w":10,"l":1,"p":20,"t":"","r":[[0,0,9,2,2],[-1,0,1,3,4],[1,0,9,4,1],[1,1,1,5,5],[2,1,8,0,8],[-1,-1,5,11,3],[0,-1,8,0,7],[-1,-2,5,1,5],[-2,-1,5,10,9],[-2,0,9,11,0],[-3,-1,8,0,1],[0,1,9,10,4],[-3,0,9,4,6],[1,-1,8,0,2],[1,2,1,7,4],[0,2,5,6,8],[3,1,5,3,6],[-1,2,5,11,3],[-1,1,5,2,2],[1,-2,1,0,1]],"k":[[0,2,0],[0,1,0],[0,11,0],[0,6,0],[1,9,0],[1,18,1],[2,3,0],[2,13,0],[3,4,0],[3,11,0],[3,14,0],[4,16,0],[5,6,0],[5,8,1],[5,7,0],[8,10,0],[8,9,0],[9,12,0],[10,12,0],[11,18,0],[11,15,0],[13,19,0],[17,18,0]]},{"w":10,"l":0,"p":28,"t":"","r":[[0,0,5,5,8],[-1,1,1,9,4],[1,1,9,7,3],[-1,-1,1,5,9],[1,-1,9,11,2],[-2,0,1,1,5],[2,0,1,1,6],[0,-2,1,7,4],[0,2,13,3,1],[2,2,5,3,0],[-2,2,8,0,9],[3,1,1,10,2],[-3,1,1,9,2],[-4,2,1,4,7],[4,2,8,0,7],[-1,3,9,6,4],[1,3,8,0,2],[0,4,1,7,6],[2,-2,8,0,5],[-2,-2,13,4,1]],"k":[[0,6,0],[0,5,1],[0,2,0],[0,4,0],[0,3,0],[1,2,0],[1,8,0],[1,10,0],[1,5,1],[2,11,0],[2,9,0],[2,8,0],[2,6,0],[3,4,0],[3,7,1],[3,19,0],[4,6,0],[4,18,0],[4,7,0],[5,12,0],[6,11,1],[7,18,0],[7,19,0],[8,10,0],[8,16,0],[8,15,0],[9,14,0],[9,16,0],[10,13,0],[10,15,0],[10,12,0],[11,14,0],[12,13,0],[15,17,0],[16,17,0]]},{"w":10,"l":0,"p":28,"t":"","r":[[0,0,1,8,6],[-2,0,13,9,2],[2,0,8,0,5],[1,1,1,3,9],[-1,1,2,2,0],[1,-1,9,4,3],[-1,-1,1,10,0],[-2,-2,1,11,2],[2,-2,13,9,1],[0,-2,1,3,6],[-3,1,8,0,5],[3,1,1,0,8],[4,-2,5,8,3],[-4,-2,5,7,0],[-3,-3,1,7,3],[3,-3,8,0,8],[3,-1,13,7,4],[-3,-1,8,0,3],[-1,-3,5,5,0],[1,-3,14,3,7]],"k":[[0,2,0],[0,3,1],[0,4,0],[1,4,0],[1,10,0],[1,6,0],[1,17,0],[2,11,0],[2,3,0],[2,16,0],[2,5,0],[3,11,0],[3,4,1],[4,10,0],[5,16,0],[5,6,0],[5,8,0],[5,9,0],[6,9,1],[6,7,0],[7,9,0],[7,13,0],[7,17,0],[8,9,0],[8,16,0],[8,15,0],[8,19,0],[9,18,0],[12,16,0],[13,17,0],[13,14,0],[14,18,1],[15,19,0],[18,19,0]]},{"w":10,"l":0,"p":20,"t":"","r":[[0,0,13,7,1],[1,-1,1,11,4],[-1,-1,1,4,6],[2,0,5,11,5],[-2,0,5,11,8],[2,-2,9,0,5],[-2,-2,5,7,8],[-3,-3,1,6,7],[3,-3,8,0,1],[0,-2,1,10,7],[-3,-1,8,0,1],[3,-1,9,3,0],[-4,-4,5,10,5],[4,-4,5,7,0],[1,-3,1,4,9],[-1,-3,1,11,3],[1,1,1,11,6],[-1,1,9,5,0]],"k":[[0,17,0],[0,1,0],[1,11,0],[1,2,1],[1,5,0],[1,9,0],[2,10,0],[2,9,0],[2,6,0],[3,11,0],[4,10,0],[5,11,0],[5,8,0],[5,14,0],[6,9,0],[6,10,0],[6,15,1],[6,7,1],[7,15,0],[7,12,0],[8,13,0],[9,14,1],[9,15,0],[14,15,0],[16,17,0]]},{"w":10,"l":1,"p":21,"t":"","r":[[0,0,13,11,4],[1,0,8,0,0],[-1,0,9,7,8],[1,1,1,2,1],[-1,1,5,4,4],[0,-1,1,2,3],[0,1,13,10,2],[0,-2,9,11,2],[-1,-1,8,0,4],[1,-1,5,8,7],[-2,1,1,2,1],[2,1,5,2,2],[2,0,8,0,9],[-2,0,1,7,0],[-2,-1,13,4,9],[2,-1,5,6,8],[0,-3,8,0,0],[-2,-2,5,4,7],[2,-2,5,2,7],[0,-4,5,0,1]],"k":[[0,1,0],[0,2,0],[0,6,0],[0,5,0],[1,3,0],[1,9,0],[2,13,0],[2,4,0],[2,8,0],[3,6,0],[4,6,0],[4,10,0],[5,9,1],[5,8,0],[5,7,0],[7,16,0],[8,14,0],[9,15,1],[10,13,0],[11,12,0],[12,15,0],[13,14,0],[14,17,0],[15,18,0],[16,19,0]]},{"w":10,"l":0,"p":29,"t":"","r":[[0,0,1,3,2],[-1,1,8,0,5],[-2,0,1,10,9],[-2,2,13,9,6],[1,1,1,1,7],[2,0,9,7,9],[0,2,1,5,0],[1,-1,9,8,8],[3,1,5,3,6],[-1,-1,1,7,7],[5,1,5,7,4],[-1,3,1,3,1],[6,0,1,9,2],[4,2,8,0,0],[0,4,9,9,0],[1,3,1,1,9],[2,2,8,0,1],[-3,1,9,11,4],[-4,0,1,4,1],[4,0,8,0,8]],"k":[[0,5,0],[0,2,0],[0,1,0],[0,7,0],[0,9,1],[1,4,0],[1,17,0],[1,6,0],[1,3,0],[2,18,0],[2,17,0],[2,9,1],[3,6,0],[3,11,0],[3,17,0],[4,8,1],[4,6,1],[4,5,0],[5,19,0],[5,7,0],[6,16,0],[6,15,0],[6,11,0],[7,9,0],[8,10,0],[8,13,0],[8,16,0],[10,13,0],[10,19,0],[11,15,0],[11,14,0],[12,19,0],[14,15,0],[15,16,0],[17,18,0]]},{"w":10,"l":0,"p":30,"t":"","r":[[0,0,5,7,7],[-1,-1,8,0,6],[1,-1,13,7,4],[-2,0,1,7,0],[2,0,5,11,8],[3,-1,9,2,6],[-3,-1,1,11,7],[-4,-2,1,1,9],[4,-2,1,5,9],[6,-2,9,5,6],[-6,-2,8,0,4],[5,-3,1,5,7],[-5,-3,1,7,2],[0,-2,5,10,7],[1,1,13,11,1],[-1,1,8,0,2],[-5,-1,1,11,5],[5,-1,8,0,4],[-2,-2,1,11,8],[2,-2,9,7,0]],"k":[[0,4,0],[0,3,1],[0,14,0],[0,15,0],[0,2,0],[1,2,0],[1,6,0],[1,3,0],[1,18,0],[2,5,0],[2,4,0],[2,19,0],[2,13,0],[3,15,0],[3,6,0],[4,14,0],[4,5,0],[5,17,0],[5,8,0],[5,19,0],[6,16,0],[6,18,1],[6,7,0],[7,18,0],[7,10,0],[7,16,0],[7,12,1],[8,9,0],[8,19,0],[8,17,0],[8,11,0],[9,17,0],[9,11,0],[10,16,0],[10,12,0],[13,19,0],[13,18,1]]},{"w":10,"l":0,"p":30,"t":"","r":[[0,0,5,5,8],[1,-1,8,0,4],[-1,-1,9,3,7],[-2,0,9,3,0],[2,0,1,9,6],[-3,1,1,11,4],[3,1,5,3,8],[1,1,1,11,9],[-1,1,8,0,6],[0,-2,1,6,6],[-2,-2,1,1,9],[2,-2,5,0,2],[0,2,5,3,0],[3,-1,1,10,1],[-3,-1,13,9,6],[2,2,5,9,6],[-2,2,1,11,1],[-5,1,9,9,2],[5,1,8,0,1],[-4,0,8,0,1],[4,0,13,3,3]],"k":[[0,4,0],[0,3,0],[0,7,0],[0,1,0],[1,4,0],[1,11,0],[1,9,0],[2,14,0],[2,3,0],[2,9,0],[2,10,0],[3,19,0],[3,8,0],[3,5,0],[3,14,0],[4,20,0],[4,6,0],[4,7,0],[4,13,1],[5,8,0],[5,17,0],[6,18,0],[6,7,0],[6,15,0],[6,20,0],[7,15,0],[7,12,0],[8,12,0],[9,10,1],[10,14,0],[11,13,1],[12,15,1],[12,16,0],[13,20,0],[17,19,0],[18,20,0]]},{"w":10,"l":0,"p":30,"t":"","r":[[0,0,9,4,0],[-1,-1,5,3,5],[1,-1,1,5,7],[-2,0,5,11,1],[2,0,9,0,1],[3,-1,1,8,6],[-3,-1,8,0,4],[0,-2,8,0,6],[-2,-2,13,1,7],[2,-2,1,9,0],[4,0,5,0,8],[-4,0,1,6,6],[1,-3,1,10,5],[-1,-3,9,8,9],[-4,-2,8,0,8],[4,-2,9,7,5],[-3,1,8,0,5],[3,1,8,0,7],[5,-1,9,3,3],[-5,-1,5,2,7],[0,-4,5,7,3]],"k":[[0,4,0],[0,3,0],[0,2,0],[0,1,0],[1,3,0],[1,7,0],[1,8,0],[2,5,1],[2,4,0],[2,9,0],[2,7,0],[3,11,0],[3,16,0],[4,17,0],[4,5,0],[5,18,0],[5,10,0],[5,15,0],[5,9,1],[6,19,0],[6,11,0],[6,8,0],[7,9,0],[7,12,0],[7,13,0],[8,14,0],[8,13,0],[9,15,0],[9,12,0],[10,17,0],[10,18,0],[11,16,0],[11,19,1],[12,13,0],[12,20,1],[13,20,0],[14,19,0],[15,18,0]]}];
+if (typeof module !== 'undefined' && !MASTER_DATA.length) { try { MASTER_DATA = require('./master_data.json'); } catch (e) {} }
+function masterLevel(no) {
+  const m = MASTER_DATA[no - MASTER_FIRST]; if (!m) return null;
+  const L = buildLevel({
+    lattice: m.l ? 'sq' : 'hex', no, tip: m.t || '', world: m.w,
+    rings: m.r.map(r => ({ cx: r[0], cy: r[1], gap: r[2] & 3, twin: !!(r[2] & 4), locked: !!(r[2] & 8), o: r[3], color: r[4] })),
+    links: m.k.map(k => ({ a: k[0], b: k[1], type: k[2] ? 'gear' : 'hook' }))
+  });
+  L.par = m.p; return L;
+}
+
+const TUT = {
+  1: { n: 2, shape: 'line', wide: 1, far: 3, extra: 0, tip: 'لفّ الحلقة بإصبعك حتى تواجه فتحتها المشبك الذهبي.' },
+  2: { n: 3, shape: 'line', wide: 1, far: 3, extra: 0, tip: 'تخرج الحلقة حين تنفتح كل مشابكها في وقت واحد.' },
+  3: { n: 4, shape: 'star', wide: 1, far: 2, extra: 0, tip: 'افتح مشابك الجارات أولًا، ثم حرّر الحلقة الوسطى.' },
+  4: { n: 5, wide: 0.5, far: 2, extra: 0.1, tip: 'الفتحة الضيقة تحتاج محاذاة دقيقة مع المشبك.' },
+  5: { n: 6, wide: 0.5, extra: 0.15 },
+  6: { n: 6, wide: 0.6, rusty: 1, extra: 0.15, tip: 'الحلقة الرمادية الصدئة لا تدور حتى تخرج جارة مرتبطة بها.' },
+  7: { n: 7, wide: 0.5, extra: 0.2 },
+  8: { n: 7, wide: 0.5, sealed: 1, extra: 0.15, tip: 'الحلقة المختومة بلا فتحة. جاراتها وحدها تفتح مشابكها.' },
+  9: { n: 8, wide: 0.5, rusty: 1, extra: 0.2, sym: true },
+  10: { n: 8, wide: 0.45, twin: 0.4, extra: 0.2, tip: 'لبعض الحلقات فتحتان متقابلتان.' },
+  11: { n: 8, wide: 0.5, gears: 1, extra: 0.2, tip: 'الترس يُدير الحلقتين معًا في اتجاهين متعاكسين.' }
+};
+
+function levelParams(no, daily) {
+  const P = { no, lattice: 'hex', n: 3, shape: null, sym: false, extra: 0.1, wide: 0.6, twin: 0, rusty: 0, sealed: 0, gears: 0, tip: '', far: 0, minPar: 1, daily: !!daily };
+  if (!daily && TUT[no]) {
+    Object.assign(P, TUT[no]);
+    P.minPar = no <= 4 ? 1 : Math.ceil(P.n * 0.5);
+  } else {
+    const breather = no % 5 === 0 ? 2 : 0;
+    P.n = Math.max(6, Math.min(16, 8 + Math.floor((no - 11) / 4)) - breather);
+    P.wide = Math.max(0.12, 0.55 - no * 0.008);
+    P.twin = Math.min(0.35, 0.06 + no * 0.004);
+    P.extra = Math.min(0.5, 0.18 + no * 0.006);
+    P.rusty = Math.min(5, 1 + Math.floor(no / 12)) - (breather ? 1 : 0);
+    P.sealed = Math.min(4, Math.floor(no / 14));
+    P.gears = Math.min(4, 1 + Math.floor(no / 18));
+    P.sym = (no * 7919) % 3 !== 0;
+    P.lattice = (no >= 14 && no % 7 === 0) ? 'sq' : 'hex';
+    P.minPar = Math.ceil(P.n * 0.6);
+    if (P.lattice === 'sq') { P.gears = Math.min(P.gears, 2); }
+  }
+  P.world = Math.floor((no - 1) / 20) % WORLD_COUNT;
+  return P;
+}
+
+function growCells(rng, n, lat, sym) {
+  const NB = lat === 'hex' ? HEX_N : SQ_N;
+  const key = (x, y) => x + ',' + y;
+  const cells = new Map([[key(0, 0), [0, 0]]]);
+  for (let guard = 0; cells.size < n && guard < 600; guard++) {
+    const fr = new Map();
+    for (const [x, y] of cells.values()) {
+      for (const [dx, dy] of NB) {
+        const nx = x + dx, ny = y + dy, k = key(nx, ny);
+        if (cells.has(k)) continue;
+        const w = fr.get(k);
+        if (w) w.c++; else fr.set(k, { x: nx, y: ny, c: 1 });
+      }
+    }
+    let cand = [...fr.values()];
+    if (sym && n - cells.size === 1) { const ax = cand.filter(c => c.x === 0); if (ax.length) cand = ax; }
+    const ws = cand.map(c => Math.pow(c.c, 1.8) + 0.15);
+    let tot = 0; for (const w of ws) tot += w;
+    let r = rng() * tot, pick = cand[cand.length - 1];
+    for (let i = 0; i < cand.length; i++) { r -= ws[i]; if (r <= 0) { pick = cand[i]; break; } }
+    cells.set(key(pick.x, pick.y), [pick.x, pick.y]);
+    if (sym && pick.x !== 0) cells.set(key(-pick.x, pick.y), [-pick.x, pick.y]);
+  }
+  return [...cells.values()];
+}
+
+function allEdges(cells, lat) {
+  const NB = lat === 'hex' ? HEX_N : SQ_N;
+  const idx = new Map(cells.map((c, i) => [c[0] + ',' + c[1], i]));
+  const edges = [];
+  cells.forEach((c, i) => {
+    for (const [dx, dy] of NB) {
+      const j = idx.get((c[0] + dx) + ',' + (c[1] + dy));
+      if (j !== undefined && j > i) edges.push([i, j]);
+    }
+  });
+  return edges;
+}
+
+function shuffle(rng, arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+class DSU {
+  constructor(n) { this.p = Array.from({ length: n }, (_, i) => i); this.s = new Array(n).fill(1); }
+  find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }
+  size(x) { return this.s[this.find(x)]; }
+  union(a, b) { a = this.find(a); b = this.find(b); if (a === b) return false; this.p[a] = b; this.s[b] += this.s[a]; return true; }
+}
+
+function tryGenerate(rng, P) {
+  const lat = P.lattice;
+  let cells;
+  if (P.shape === 'line') { cells = []; for (let i = 0; i < P.n; i++) cells.push([i * 2, 0]); }
+  else if (P.shape === 'star') cells = [[0, 0], [2, 0], [-1, 1], [-1, -1]];
+  else cells = growCells(rng, P.n, lat, P.sym);
+  const n = cells.length;
+  const edges = allEdges(cells, lat);
+  const type = new Array(edges.length).fill(null);
+
+  // random spanning tree (kruskal) = guaranteed connected hook graph
+  const dsu = new DSU(n);
+  for (const ei of shuffle(rng, edges.map((_, i) => i))) {
+    if (dsu.union(edges[ei][0], edges[ei][1])) type[ei] = 'hook';
+  }
+  if (dsu.size(0) !== n) return null;
+  edges.forEach((e, i) => { if (!type[i] && rng() < P.extra) type[i] = 'hook'; });
+
+  // gears: forest, components of at most 3 rings, endpoints keep at least one hook
+  const hd = new Array(n).fill(0);
+  edges.forEach((e, i) => { if (type[i] === 'hook') { hd[e[0]]++; hd[e[1]]++; } });
+  const gdsu = new DSU(n), isGear = new Array(n).fill(false);
+  let left = P.gears;
+  for (const ei of shuffle(rng, edges.map((_, i) => i))) {
+    if (left <= 0) break;
+    const [a, b] = edges[ei];
+    if (gdsu.find(a) === gdsu.find(b)) continue;
+    if (gdsu.size(a) + gdsu.size(b) > 3) continue;
+    if (type[ei] === 'hook') { if (hd[a] <= 1 || hd[b] <= 1) continue; hd[a]--; hd[b]--; }
+    type[ei] = 'gear'; gdsu.union(a, b); isGear[a] = isGear[b] = true; left--;
+  }
+
+  // ring kinds
+  const kind = new Array(n).fill('normal');
+  const pool = shuffle(rng, cells.map((_, i) => i)).filter(i => !isGear[i]);
+  let nr = P.rusty;
+  for (const i of pool) { if (nr <= 0) break; if (hd[i] >= 2) { kind[i] = 'rusty'; nr--; } }
+  for (const i of pool) { if (nr <= 0) break; if (kind[i] === 'normal' && hd[i] >= 1) { kind[i] = 'rusty'; nr--; } }
+  let ns = P.sealed;
+  for (const i of pool) { if (ns <= 0) break; if (kind[i] === 'normal' && hd[i] >= 2) { kind[i] = 'sealed'; ns--; } }
+
+  // colours: greedy, neighbours differ
+  const nbr = Array.from({ length: n }, () => []);
+  edges.forEach(e => { nbr[e[0]].push(e[1]); nbr[e[1]].push(e[0]); });
+  const color = new Array(n).fill(-1);
+  for (const i of shuffle(rng, cells.map((_, i) => i))) {
+    const used = new Set(nbr[i].map(j => color[j]));
+    const opts = []; for (let c = 0; c < 10; c++) if (!used.has(c)) opts.push(c);
+    color[i] = opts[Math.floor(rng() * opts.length)];
+  }
+
+  const rings = cells.map((c, i) => ({
+    cx: c[0], cy: c[1],
+    gap: kind[i] === 'sealed' ? 0 : (rng() < P.wide ? 2 : 1),
+    twin: kind[i] === 'sealed' ? false : rng() < P.twin,
+    locked: kind[i] !== 'normal',
+    o: 0, color: color[i]
+  }));
+  const links = [];
+  edges.forEach((e, i) => { if (type[i]) links.push({ a: e[0], b: e[1], type: type[i] }); });
+  const spec = { lattice: lat, rings, links, no: P.no, tip: P.tip, world: P.world };
+
+  for (let tr = 0; tr < 80; tr++) {
+    rings.forEach(r => { r.o = r.gap === 0 ? 0 : Math.floor(rng() * STEPS); });
+    const L = buildLevel(spec);
+    const E = new Engine(L);
+    let bad = false;
+    for (let i = 0; i < n && !bad; i++) if (E.removable(i)) bad = true;
+    if (!bad && P.far) {
+      for (let i = 0; i < n && !bad; i++) {
+        const R = L.rings[i];
+        if (!R.gap) continue;
+        for (const k of E.adj[i]) {
+          const l = L.links[k];
+          if (l.type !== 'hook') continue;
+          const step = l.a === i ? l.sa : l.sb;
+          let d = cdist(R.o, step);
+          if (R.twin) d = Math.min(d, cdist(R.o + 6, step));
+          if (d < P.far) { bad = true; break; }
+        }
+      }
+    }
+    if (!bad) return L;
+  }
+  return null;
+}
+
+function fallbackLevel(no) {
+  const L = buildLevel({
+    lattice: 'hex', no, tip: '', world: 0,
+    rings: [{ cx: 0, cy: 0, gap: 2, o: 8, color: 5 }, { cx: 2, cy: 0, gap: 2, o: 3, color: 9 }, { cx: 4, cy: 0, gap: 2, o: 9, color: 2 }],
+    links: [{ a: 0, b: 1, type: 'hook' }, { a: 1, b: 2, type: 'hook' }]
+  });
+  L.par = planAll(new Engine(L)).actions.length;
+  return L;
+}
+
+function genFromParams(P, seedBase) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const rng = rngFrom(seedBase * 7919 + attempt * 104729 + 13);
+    const L = tryGenerate(rng, P);
+    if (!L) continue;
+    const res = planAll(new Engine(L));
+    if (!res.ok) continue;
+    if (res.actions.length < P.minPar && attempt < 60) continue;
+    L.par = res.actions.length;
+    L.tip = P.tip; L.world = P.world; L.no = P.no;
+    return L;
+  }
+  return null;
+}
+
+function makeLevel(no, dailySeed) {
+  if (!dailySeed && no >= MASTER_FIRST && no < MASTER_FIRST + MASTER_COUNT) { const M = masterLevel(no); if (M) return M; }
+  const P = levelParams(no, !!dailySeed);
+  const L = genFromParams(P, dailySeed ? dailySeed * 31 + no : no);
+  return L || fallbackLevel(no);
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { STEPS, mod, cdist, rngFrom, buildLevel, Engine, applyGesture, planNext, planAll, levelParams, makeLevel, genFromParams, fallbackLevel, masterLevel, MASTER_FIRST, MASTER_COUNT };
+}
+
+/* ===================== RINGORA UI ===================== */
+(function () {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const TWO = Math.PI * 2, SR = Math.PI / 6;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const eo3 = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const eoBack = t => { t = clamp(t, 0, 1); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const T = () => performance.now();
+
+/* ---------- icons ---------- */
+const IC = {
+  back: '<path d="M9 5l7 7-7 7"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3L6 9l6 12 6-12-3-6"/>',
+  star: '<path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.6 1.1 1.4 1.1 2.1h4.8c0-.7.4-1.5 1.1-2.1A6 6 0 0 0 12 3z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+  vibe: '<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 8v8M20 8v8"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+};
+const FILLED = new Set(['star']);
+const icon = n => `<svg class="ic${FILLED.has(n) ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const STAR = on => `<svg viewBox="0 0 24 24" class="${on ? 'on' : 'off'}" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z"/></svg>`;
+$$('[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); el.style.display = 'inline-flex'; });
+
+/* ---------- storage ---------- */
+const KEY = 'ringora.v1';
+const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const DEF = () => ({ unlocked: 1, stars: {}, gems: 30, hints: 5, keys: 2, sound: true, vibe: true, fx: !reduce, tips: {}, daily: { doneOn: '', last: '', streak: 0 } });
+let S = (() => { try { const j = localStorage.getItem(KEY); if (j) return Object.assign(DEF(), JSON.parse(j)); } catch (e) {} return DEF(); })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- audio / haptics ---------- */
+const Sfx = {
+  ctx: null, out: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try { const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = .55; this.out.connect(this.ctx.destination); } catch (e) {}
+  },
+  tone(f, d, type, v, when, f2) {
+    if (!S.sound || !this.ctx) return;
+    try {
+      const t = this.ctx.currentTime + (when || 0), o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + .03);
+    } catch (e) {}
+  },
+  tick() { this.tone(360 + Math.random() * 50, .06, 'triangle', .1, 0, 270); },
+  click() { this.tone(640, .05, 'sine', .08); },
+  open() { this.tone(760, .09, 'sine', .12); this.tone(1140, .14, 'sine', .1, .06); },
+  close() { this.tone(300, .07, 'square', .04, 0, 210); },
+  pop(i) { const sc = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], n = sc[Math.min(i, sc.length - 1)], f = 523.25 * Math.pow(2, n / 12); this.tone(f, .3, 'sine', .15); this.tone(f * 2, .22, 'triangle', .05, .02); },
+  unlock() { this.tone(1200, .2, 'triangle', .09); this.tone(1800, .24, 'sine', .06, .05); },
+  error() { this.tone(150, .22, 'sawtooth', .07, 0, 90); },
+  win() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, .45, 'sine', .13, i * .11)); },
+  coin() { this.tone(988, .08, 'square', .05); this.tone(1319, .16, 'square', .05, .07); }
+};
+const vibe = p => { if (S.vibe && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } };
+
+/* ---------- worlds & colours ---------- */
+const WORLDS = [
+  { name: 'ليل الواحة', w1: '#12384a', w2: '#07141f', a: '#2dd4bf', orbs: ['#2dd4bf', '#f59e0b', '#38bdf8'] },
+  { name: 'أعماق المحيط', w1: '#0d4a73', w2: '#041829', a: '#38bdf8', orbs: ['#38bdf8', '#22d3ee', '#818cf8'] },
+  { name: 'غابة الزمرد', w1: '#12503a', w2: '#051c15', a: '#34d399', orbs: ['#34d399', '#a3e635', '#2dd4bf'] },
+  { name: 'غروب الصحراء', w1: '#5a2a14', w2: '#1d0e0f', a: '#fb923c', orbs: ['#fb923c', '#fbbf24', '#f87171'] },
+  { name: 'سديم الكون', w1: '#2a2070', w2: '#0a0821', a: '#818cf8', orbs: ['#818cf8', '#f472b6', '#38bdf8'] },
+  { name: 'حديقة الورد', w1: '#5a1a40', w2: '#1b0a1f', a: '#fb7185', orbs: ['#fb7185', '#f9a8d4', '#fbbf24'] },
+  /* Masters tier (levels 121-220) */
+  { name: 'قبة الفيروز', w1: '#0b5560', w2: '#041a1f', a: '#5eead4', orbs: ['#5eead4', '#fde68a', '#67e8f9'], m: 1 },
+  { name: 'ياقوت الليل', w1: '#6a1428', w2: '#1a0509', a: '#f43f5e', orbs: ['#f43f5e', '#fbbf24', '#fb923c'], m: 1 },
+  { name: 'بساتين الذهب', w1: '#5f4b0e', w2: '#1c1604', a: '#facc15', orbs: ['#facc15', '#a3e635', '#fdba74'], m: 1 },
+  { name: 'ظلال الأرجوان', w1: '#3f1a6b', w2: '#12062a', a: '#c084fc', orbs: ['#c084fc', '#f0abfc', '#818cf8'], m: 1 },
+  { name: 'عرش رينجورا', w1: '#2a2a33', w2: '#060608', a: '#f5c451', orbs: ['#f5c451', '#fff1c2', '#94a3b8'], m: 1 }
+];
+const PAL = ['#d63a5b', '#ee8a2b', '#e2c13f', '#8cc43f', '#1fa66a', '#14b3ad', '#2f93e0', '#4560e0', '#8f55dc', '#e0559f'];
+const h2r = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixc = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgb = (c, a) => a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const TONES = PAL.map(h => { const b = h2r(h), n = [8, 12, 34]; return { dark: rgb(mixc(b, n, .5)), mid: rgb(mixc(b, n, .14)), base: rgb(b), light: rgb(mixc(b, [255, 255, 255], .55)), spark: rgb(mixc(b, [255, 255, 255], .3)) }; });
+const fadeC = (c, a) => rgb(c.charAt(0) === '#' ? h2r(c) : c.match(/\d+/g).map(Number), a);
+const STEEL = { dark: '#3b475c', mid: '#6f819a', base: '#9db0c7', light: '#e3ecf7', spark: '#c4d2e4' };
+const SEALED = { dark: '#222a3b', mid: '#3f4b63', base: '#5d6c88', light: '#a8b5cc', spark: '#8593ad' };
+const GOLDF = { dark: '#7a4a08', base: '#e9bd4a', light: '#fff0b0' };
+const STEELF = { dark: '#232d40', base: '#8fa2bb', light: '#dbe6f3' };
+function applyWorld(i) {
+  const w = WORLDS[i % WORLDS.length], r = document.documentElement.style;
+  r.setProperty('--w1', w.w1); r.setProperty('--w2', w.w2); r.setProperty('--wa', w.a);
+}
+
+/* ---------- drawing primitives ---------- */
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function ringSegs(ang, gap, twin, R, t) {
+  if (gap === 0) return null;
+  const e = (gap === 2 ? 50 : 25) * Math.PI / 180, h = e;
+  if (!twin) return [[ang + h, ang + TWO - h]];
+  return [[ang + h, ang + Math.PI - h], [ang + Math.PI + h, ang + TWO - h]];
+}
+function strokeSegs(ctx, x, y, R, segs, w, style, cap) {
+  ctx.beginPath();
+  if (!segs) ctx.arc(x, y, R, 0, TWO);
+  else for (const s of segs) { ctx.moveTo(x + R * Math.cos(s[0]), y + R * Math.sin(s[0])); ctx.arc(x, y, R, s[0], s[1]); }
+  ctx.lineWidth = w; ctx.strokeStyle = style; ctx.lineCap = cap || 'butt'; ctx.stroke();
+}
+function paintTube(ctx, x, y, R, segs, t, tn) {
+  /* flat enamel band: dark edge, enamel body, engraved double line, beaded inlay along the centre */
+  strokeSegs(ctx, x, y, R, segs, t, tn.dark);
+  strokeSegs(ctx, x, y, R, segs, t * .8, tn.base);
+  strokeSegs(ctx, x, y, R, segs, t * .8, fadeC(tn.mid, .3));
+  const lw = Math.max(1, t * .055);
+  strokeSegs(ctx, x, y, R + t * .29, segs, lw, tn.spark);
+  strokeSegs(ctx, x, y, R - t * .29, segs, lw, tn.spark);
+  ctx.save(); ctx.setLineDash([.01, t * .58]);
+  strokeSegs(ctx, x, y, R, segs, t * .2, tn.light, 'round');
+  ctx.restore();
+}
+/* gold (or steel) ferrules on the two cut ends of an open ring */
+function paintFerrules(ctx, x, y, R, segs, t, fe) {
+  if (!segs) return;
+  const d = Math.min(.5, (t * .62) / R), ends = [];
+  for (const s of segs) { ends.push([s[0], s[0] + d]); ends.push([s[1] - d, s[1]]); }
+  strokeSegs(ctx, x, y, R, ends, t * 1.16, fe.dark);
+  strokeSegs(ctx, x, y, R, ends, t * .94, fe.base);
+  strokeSegs(ctx, x, y, R + t * .2, ends, t * .22, fe.light);
+}
+/* eight-point star (khatam) path, centred on the origin */
+function starPath(ctx, ro, ri, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) { const a = rot + i * Math.PI / 8 - Math.PI / 2, r = i % 2 ? ri : ro; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.closePath();
+}
+function drawPadlock(ctx, x, y, s, alpha) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y);
+  ctx.lineCap = 'round'; ctx.lineWidth = s * .26; ctx.strokeStyle = '#e4ecf7';
+  ctx.beginPath(); ctx.arc(0, -s * .2, s * .55, Math.PI, 0); ctx.moveTo(s * .55, -s * .2); ctx.lineTo(s * .55, s * .1); ctx.moveTo(-s * .55, -s * .2); ctx.lineTo(-s * .55, s * .1); ctx.stroke();
+  const g = ctx.createLinearGradient(0, -s * .1, 0, s * 1.1); g.addColorStop(0, '#c3d0e2'); g.addColorStop(1, '#62718c');
+  rr(ctx, -s * .8, -s * .05, s * 1.6, s * 1.15, s * .26); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(20,30,50,.65)'; ctx.stroke();
+  ctx.fillStyle = '#26324a'; ctx.beginPath(); ctx.arc(0, s * .42, s * .17, 0, TWO); ctx.fill(); ctx.fillRect(-s * .06, s * .45, s * .12, s * .3);
+  ctx.restore();
+}
+function drawSeal(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y);
+  const g = ctx.createRadialGradient(-s * .3, -s * .3, s * .1, 0, 0, s * 1.1); g.addColorStop(0, '#fff0a8'); g.addColorStop(.6, '#e9bd4a'); g.addColorStop(1, '#9a5d0a');
+  starPath(ctx, s * 1.1, s * .72, 0); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#6e4206'; ctx.stroke();
+  starPath(ctx, s * .56, s * .36, Math.PI / 8); ctx.fillStyle = '#6e4206'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, s * .14, 0, TWO); ctx.fillStyle = '#ffe9a0'; ctx.fill();
+  ctx.restore();
+}
+/* o: {ang,gap,twin,color,steel(0..1),sealed,alpha,glow} */
+function drawRing(ctx, x, y, R, t, o) {
+  const a = o.alpha === undefined ? 1 : o.alpha;
+  if (a <= 0.01) return;
+  const segs = ringSegs(o.ang, o.gap, o.twin, R, t);
+  ctx.save(); ctx.globalAlpha = a;
+  if (o.glow > 0.01) {
+    strokeSegs(ctx, x, y, R, segs, t * (1.7 + o.glow * .9), `rgba(255,236,150,${.16 + .22 * o.glow})`, 'round');
+    strokeSegs(ctx, x, y, R, segs, t * (1.3 + o.glow * .4), `rgba(255,246,200,${.18 + .2 * o.glow})`, 'round');
+  }
+  strokeSegs(ctx, x + t * .08, y + t * .36, R, segs, t * 1.1, 'rgba(0,0,0,.32)');
+  const sk = o.sealed ? 1 : (o.steel || 0);
+  if (sk > 0.001) paintTube(ctx, x, y, R, segs, t, o.sealed ? SEALED : STEEL);
+  if (sk < 0.999) { ctx.globalAlpha = a * (1 - sk); paintTube(ctx, x, y, R, segs, t, TONES[o.color % TONES.length]); ctx.globalAlpha = a; }
+  paintFerrules(ctx, x, y, R, segs, t, sk > .5 ? STEELF : GOLDF);
+  if (o.sealed) drawSeal(ctx, x, y, R * .3);
+  else if (sk > 0.4) drawPadlock(ctx, x, y, R * .3, clamp((sk - .4) / .6, 0, 1));
+  ctx.restore();
+}
+function capsule(ctx, L, W) { const r = W / 2; ctx.beginPath(); ctx.moveTo(-L / 2 + r, -r); ctx.lineTo(L / 2 - r, -r); ctx.arc(L / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-L / 2 + r, r); ctx.arc(-L / 2 + r, 0, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath(); }
+/* golden eight-point clasp joining two ring centres; k = 0 closed .. 1 open */
+function drawClasp(ctx, ax, ay, bx, by, R, t, k, alpha) {
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, ang = Math.atan2(by - ay, bx - ax), ro = t * clamp(1.22 - (62 - t / .15) * .02, .98, 1.22), ri = ro * .64;
+  ctx.save(); ctx.globalAlpha *= (alpha === undefined ? 1 : alpha); ctx.translate(mx, my);
+  ctx.save(); ctx.translate(0, t * .2); starPath(ctx, ro, ri, ang); ctx.fillStyle = 'rgba(0,0,0,.34)'; ctx.fill(); ctx.restore();
+  const rot = ang + k * Math.PI / 8, sc = 1 - k * .1;
+  ctx.scale(sc, sc);
+  if (k < .999) {
+    ctx.save(); ctx.globalAlpha *= (1 - k);
+    const g = ctx.createRadialGradient(-ro * .3, -ro * .35, ro * .05, 0, 0, ro); g.addColorStop(0, '#fff6c8'); g.addColorStop(.55, '#f0c44c'); g.addColorStop(1, '#b8710a');
+    starPath(ctx, ro, ri, rot); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#5e3705'; ctx.stroke();
+    starPath(ctx, ro * .5, ro * .34, rot + Math.PI / 8); ctx.fillStyle = 'rgba(94,55,5,.55)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, ro * .15, 0, TWO); ctx.fillStyle = '#fff6cf'; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+  if (k > .001) {
+    ctx.save(); ctx.globalAlpha *= k;
+    starPath(ctx, ro * 1.15, ri * 1.15, rot); ctx.fillStyle = 'rgba(70,240,180,.25)'; ctx.fill();
+    const g = ctx.createRadialGradient(-ro * .3, -ro * .35, ro * .05, 0, 0, ro); g.addColorStop(0, '#d3ffee'); g.addColorStop(.55, '#58e8b6'); g.addColorStop(1, '#1b9f78');
+    starPath(ctx, ro, ri, rot); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0e5f47'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, ro * .22, 0, TWO); ctx.fillStyle = 'rgba(14,95,71,.7)'; ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawCog(ctx, x, y, r, rot, alpha) {
+  ctx.save(); ctx.globalAlpha *= (alpha === undefined ? 1 : alpha); ctx.translate(x, y + r * .12); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TWO); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha *= (alpha === undefined ? 1 : alpha); ctx.translate(x, y); ctx.rotate(rot);
+  const n = 8; ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i * TWO / n, d1 = .2, d2 = .13;
+    ctx.lineTo(Math.cos(a - d1) * r * .7, Math.sin(a - d1) * r * .7); ctx.lineTo(Math.cos(a - d2) * r, Math.sin(a - d2) * r);
+    ctx.lineTo(Math.cos(a + d2) * r, Math.sin(a + d2) * r); ctx.lineTo(Math.cos(a + d1) * r * .7, Math.sin(a + d1) * r * .7);
+  }
+  ctx.closePath();
+  const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#e6eefb'); g.addColorStop(.5, '#9db0c7'); g.addColorStop(1, '#4e5d76');
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = '#27324a'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * .3, 0, TWO); ctx.fillStyle = '#ffc93f'; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawBokeh(ctx, w, h, t, orbs, anim) {
+  ctx.save();
+  for (let i = 0; i < 7; i++) {
+    const f1 = (i * .6180339) % 1, f2 = (i * .3819 + .2) % 1, k = anim ? t * .00012 : 0;
+    const x = w * (.1 + .8 * f1) + Math.sin(k * 3 + i) * 26, y = h * (.08 + .84 * f2) + Math.cos(k * 2.3 + i * 1.7) * 26, r = Math.min(w, h) * (.16 + .16 * ((i * .37) % 1));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); const c = h2r(orbs[i % orbs.length]);
+    g.addColorStop(0, rgb(c, .16)); g.addColorStop(1, rgb(c, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TWO); ctx.fill();
+  }
+  ctx.restore();
+}
+/* faint eight-point-star lattice; fades toward the edges so the canvas has no visible border */
+function drawPattern(ctx, w, h, accent) {
+  const S = Math.max(64, Math.min(w, h) / 5.2), ro = S * .36, ri = ro * .7, cxm = w / 2, cym = h / 2, dm = Math.hypot(cxm, cym);
+  ctx.save(); ctx.lineWidth = 1.1; ctx.lineJoin = 'round';
+  const c = h2r(accent);
+  for (let j = -1, y = S / 2; y < h + S; j++, y += S) {
+    for (let x = (j & 1 ? S : S / 2); x < w + S; x += S) {
+      const a = clamp(1 - Math.hypot(x - cxm, y - cym) / dm, 0, 1) * .16;
+      if (a < .01) continue;
+      ctx.strokeStyle = rgb(c, a); ctx.save(); ctx.translate(x, y); starPath(ctx, ro, ri, 0); ctx.stroke(); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- particles ---------- */
+const parts = [];
+function burst(x, y, ci, n, spd) {
+  const cnt = S.fx ? n : Math.ceil(n / 3), tn = TONES[ci % TONES.length];
+  for (let i = 0; i < cnt; i++) {
+    const a = Math.random() * TWO, v = (spd || 200) * (.3 + Math.random() * .9);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: .55 + Math.random() * .55, max: 1.1, s: 2 + Math.random() * 3.6, c: Math.random() < .5 ? tn.spark : tn.light, g: 1 });
+  }
+}
+function confetti(x, y, n) {
+  const cnt = S.fx ? n : Math.ceil(n / 3);
+  for (let i = 0; i < cnt; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = 260 + Math.random() * 460;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1.4 + Math.random() * .9, max: 2.3, s: 3 + Math.random() * 4, c: TONES[(Math.random() * 10) | 0].light, g: 1.3 });
+  }
+}
+function updateParts(dt) { for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt * p.g; p.vx *= (1 - dt * .8); } }
+function drawParts(ctx) {
+  if (!parts.length) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const p of parts) { ctx.globalAlpha = clamp(p.life / p.max * 1.4, 0, 1); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (.5 + p.life / p.max * .6), 0, TWO); ctx.fill(); }
+  ctx.restore();
+}
+
+/* ---------- DOM refs ---------- */
+const screens = { menu: $('#s-menu'), levels: $('#s-levels'), game: $('#s-game') };
+const cv = $('#cv'), ctx = cv.getContext('2d'), boardEl = $('#board'), fxEl = $('#fx');
+const mcv = $('#menuCv'), mctx = mcv.getContext('2d');
+let cur = 'menu', G = null, gid = 0;
+const B = { w: 300, h: 400, D: 80, R: 43, t: 12, C: [], cx: 150, cy: 200 };
+const MC = { w: 300, h: 600 };
+function sizeCanvas(c, x) { const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5); c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr)); x.setTransform(dpr, 0, 0, dpr, 0, 0); return { w: r.width, h: r.height }; }
+
+/* ---------- helpers: toast / navigation ---------- */
+let toastT = 0;
+function toast(msg, ms) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms || 2400); }
+function go(name) {
+  cur = name;
+  for (const k in screens) screens[k].classList.toggle('active', k === name);
+  if (name === 'menu') { applyWorld(0); refreshMenu(); requestAnimationFrame(() => Object.assign(MC, sizeCanvas(mcv, mctx))); }
+  if (name === 'levels') renderLevels();
+  if (name === 'game') requestAnimationFrame(() => { layout(); });
+}
+const openModal = id => { $('#' + id).classList.add('open'); };
+const closeModal = id => { $('#' + id).classList.remove('open'); };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dailySeed = () => +today().replace(/-/g, '');
+const dailyNo = () => 30 + (dailySeed() % 45);
+const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
+
+function refreshMenu() {
+  $('#m-gems').textContent = S.gems;
+  $('#m-play-sub').textContent = 'المستوى ' + S.unlocked;
+  const done = S.daily.doneOn === today();
+  $('#m-daily').classList.toggle('done', done);
+  $('#m-daily-sub').textContent = done ? 'اكتمل اليوم' : (S.daily.streak > 1 && S.daily.last === yesterday() ? 'سلسلة ' + S.daily.streak + ' يوم' : 'جائزة 40 جوهرة');
+}
+function yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+function renderLevels() {
+  $('#l-stars').textContent = totalStars();
+  const box = $('#l-scroll'); let html = '';
+  const COUNT = Math.max(220, Math.ceil((S.unlocked + 10) / 20) * 20);
+  for (let w = 0; w * 20 < COUNT; w++) {
+    const W = WORLDS[w % WORLDS.length];
+    html += `<div class="world-h${W.m ? ' master' : ''}" style="--c:${W.a}">${W.name}${W.m ? '<em>خبراء</em>' : ''}</div><div class="lvl-grid">`;
+    for (let n = w * 20 + 1; n <= (w + 1) * 20; n++) {
+      const st = S.stars[n] || 0, lock = n > S.unlocked, c = n === S.unlocked;
+      html += `<button class="lvl${lock ? ' lock' : ''}${c ? ' cur' : ''}${n > 120 && n <= 220 ? ' mst' : ''}" data-n="${n}" ${lock ? 'aria-disabled="true"' : ''} aria-label="المستوى ${n}">`;
+      html += lock ? icon('lock') : `<span>${n}</span><span class="st">${[1, 2, 3].map(i => STAR(i <= st)).join('')}</span>`;
+      html += '</button>';
+    }
+    html += '</div>';
+  }
+  box.innerHTML = html;
+  const curEl = $('.lvl.cur', box); if (curEl) requestAnimationFrame(() => curEl.scrollIntoView({ block: 'center' }));
+}
+
+/* ---------- board layout ---------- */
+const RN = .535, TN = .15;
+function layout() {
+  const s = sizeCanvas(cv, ctx); B.w = s.w; B.h = s.h;
+  if (!G) return;
+  const rs = G.L.rings, xs = rs.map(r => r.x), ys = rs.map(r => r.y);
+  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  const pad = RN + TN / 2 + .1, mg = 6;
+  const D = Math.min(140, (B.w - mg * 2) / ((maxx - minx) + 2 * pad), (B.h - mg * 2) / ((maxy - miny) + 2 * pad));
+  B.D = D; B.R = RN * D; B.t = TN * D;
+  const ox = B.w / 2 - (minx + maxx) / 2 * D, oy = B.h / 2 - (miny + maxy) / 2 * D;
+  B.C = rs.map(r => ({ x: ox + r.x * D, y: oy + r.y * D }));
+  B.cx = B.w / 2; B.cy = B.h / 2;
+}
+new ResizeObserver(() => { if (cur === 'game') layout(); else if (cur === 'menu') Object.assign(MC, sizeCanvas(mcv, mctx)); }).observe(document.body);
+
+/* ---------- game setup ---------- */
+function snapshot() { return { o: G.E.o.slice(), alive: G.E.alive.slice(), locked: G.E.locked.slice(), moves: G.moves }; }
+function after(ms, fn) { G.sched.push({ at: T() + ms, fn, id: G.id }); }
+function startLevel(no, daily) {
+  closeModal('m-win');
+  const L = daily ? makeLevel(dailyNo(), dailySeed()) : makeLevel(no);
+  const E = new Engine(L);
+  const world = daily ? 4 : (L.world || 0);
+  G = {
+    no, daily: !!daily, L, E, id: ++gid, world, moves: 0, undo: [], lastMove: null, hint: null, keyMode: false, over: false, sched: [],
+    lastInput: T(), shownTip: false, popped: 0, bestCombo: 0, t0: T(),
+    vis: L.rings.map(r => ({ ang: r.o * SR, tgt: r.o * SR, pull: 0, gone: false, popping: false, popT: 0, popDir: [0, -1], steel: (r.locked && r.gap > 0) ? 1 : 0, steelTo: (r.locked && r.gap > 0) ? 1 : 0, shake: 0, ready: 0, spawn: 0 })),
+    lv: L.links.map((l, k) => ({ k: (l.type === 'hook' && E.linkOpen(k)) ? 1 : 0 }))
+  };
+  parts.length = 0; fxEl.innerHTML = '';
+  applyWorld(world);
+  $('#g-title').textContent = daily ? 'تحدي اليوم' : 'المستوى ' + no;
+  $('#g-world').textContent = WORLDS[world].name;
+  const tip = $('#g-tip');
+  if (L.tip) { $('#g-tip-t').textContent = L.tip; tip.hidden = false; tip.classList.remove('dim'); } else tip.hidden = true;
+  $('#keyHint').hidden = true; $('#t-key').classList.remove('on');
+  $('#g-stars').innerHTML = [0, 1, 2].map(() => STAR(true)).join('');
+  go('game'); updateHud(); requestAnimationFrame(layout);
+}
+function starsFor(m, par) { return m <= par + 1 ? 3 : m <= Math.ceil(par * 1.8) + 2 ? 2 : 1; }
+function updateHud() {
+  if (!G) return;
+  const n = G.L.rings.length, alive = G.E.aliveCount(), done = n - alive;
+  $('#g-prog').style.width = (done / n * 100) + '%';
+  $('#g-left').textContent = alive === 0 ? 'اكتمل!' : (alive === 1 ? 'تبقّت حلقة واحدة' : 'تبقّت ' + alive + ' حلقات');
+  $('#g-moves').textContent = G.moves;
+  const st = starsFor(G.moves, G.L.par), sv = $$('#g-stars svg');
+  sv.forEach((s, i) => s.setAttribute('class', i < st ? 'on' : 'off'));
+  $('#g-gems').textContent = S.gems;
+  $('#b-hint').textContent = S.hints; $('#b-hint').classList.toggle('zero', S.hints <= 0);
+  $('#b-key').textContent = S.keys; $('#b-key').classList.toggle('zero', S.keys <= 0);
+  $('#t-undo').disabled = !G.undo.length || G.over;
+}
+
+/* ---------- gameplay actions ---------- */
+function combo(n) {
+  const txt = n >= 7 ? 'أسطورة!' : n >= 5 ? 'ممتاز!' : n >= 3 ? 'رائع!' : 'جيّد!';
+  const el = document.createElement('div'); el.className = 'combo'; el.textContent = txt; fxEl.appendChild(el); setTimeout(() => el.remove(), 1100);
+}
+function startPop(i, n) {
+  if (!G) return; const v = G.vis[i], c = B.C[i]; v.popping = true; v.popT = T();
+  let dx = c.x - B.cx, dy = c.y - B.cy; const len = Math.hypot(dx, dy);
+  if (len < B.D * .3) { const a = Math.random() * TWO; dx = Math.cos(a); dy = Math.sin(a); } else { dx /= len; dy /= len; }
+  v.popDir = [dx, dy - .3];
+  burst(c.x, c.y, G.L.rings[i].color, 20, 230); Sfx.pop(n); vibe(9); G.popped++;
+}
+function unlockFx(j) {
+  if (!G) return; const v = G.vis[j]; v.steelTo = 0; const c = B.C[j];
+  burst(c.x, c.y, G.L.rings[j].color, 16, 170); Sfx.unlock(); vibe(14);
+  if (!S.tips.unlocked) { S.tips.unlocked = 1; save(); toast('تحررت حلقة صدئة! صار بإمكانك تدويرها.'); }
+}
+function playWaves(waves) {
+  let idx = 0;
+  waves.forEach((w, wi) => {
+    const d0 = 230 + wi * 360;
+    w.removed.forEach((i, q) => { G.vis[i].ready = 1; const nn = idx++; after(d0 + q * 85, () => startPop(i, nn)); });
+    (w.unlocked || []).forEach(j => after(d0 + 120, () => unlockFx(j)));
+  });
+  if (idx >= 2) { combo(idx); G.bestCombo = Math.max(G.bestCombo, idx); }
+}
+function lockedFeedback(r) {
+  G.vis[r].shake = 1; Sfx.error(); vibe([30, 30, 30]);
+  const sealed = G.L.rings[r].gap === 0, key = sealed ? 'sealed' : 'rusty';
+  if (!S.tips[key]) { S.tips[key] = 1; save(); toast(sealed ? 'الحلقة المختومة بلا فتحة ولا تدور. تنفتح مشابكها من جاراتها.' : 'الحلقة الصدئة لا تدور. حرّر إحدى جاراتها أولاً.', 3200); }
+}
+function beginMove(r, isTap, gest, snap) {
+  const t = T(); gest.moved = true;
+  const lm = G.lastMove;
+  if (isTap && lm && lm.ring === r && t - lm.t < 900) { lm.t = t; return; }
+  G.undo.push(snap); if (G.undo.length > 60) G.undo.shift();
+  G.moves++; G.lastMove = { ring: r, t };
+  if (!G.shownTip) { G.shownTip = true; $('#g-tip').classList.add('dim'); }
+}
+function applyStep(r, dir, isTap, gest) {
+  if (!G || G.over) return false;
+  const E = G.E, L = G.L, V = G.vis;
+  const prevO = E.o.slice(), snap = snapshot();
+  const before = L.links.map((l, k) => (l.type === 'hook' && E.alive[l.a] && E.alive[l.b]) ? E.linkOpen(k) : null);
+  const res = E.step(r, dir);
+  if (!res.ok) { lockedFeedback(r); return false; }
+  if (!gest.moved) beginMove(r, isTap, gest, snap);
+  G.hint = null; G.lastInput = T();
+  for (let i = 0; i < E.n; i++) { const d = ((E.o[i] - prevO[i] + 18) % 12) - 6; if (d !== 0) V[i].tgt += d * SR; }
+  let opened = false, closed = false;
+  L.links.forEach((l, k) => {
+    if (before[k] === null) return; const now = E.linkOpen(k);
+    if (now && !before[k]) { opened = true; const a = B.C[l.a], b = B.C[l.b]; burst((a.x + b.x) / 2, (a.y + b.y) / 2, 4, 7, 120); }
+    else if (!now && before[k]) closed = true;
+  });
+  Sfx.tick(); if (opened) Sfx.open(); else if (closed) Sfx.close();
+  if (opened) vibe(14);
+  if (res.waves.length) playWaves(res.waves);
+  updateHud();
+  return true;
+}
+function undo() {
+  if (!G || G.over || !G.undo.length) return;
+  const s = G.undo.pop(), E = G.E;
+  G.sched.length = 0; G.hint = null; G.lastMove = null;
+  E.o = s.o; E.alive = s.alive; E.locked = s.locked; G.moves = s.moves;
+  G.vis.forEach((v, i) => {
+    const was = v.gone || v.popping || (v.ready > 0 && !E.alive[i]);
+    v.gone = !E.alive[i]; v.popping = false; v.ready = 0; v.ang = v.tgt = E.o[i] * SR; v.pull = 0;
+    const lk = E.locked[i] && G.L.rings[i].gap > 0; v.steel = v.steelTo = lk ? 1 : 0;
+    if (E.alive[i] && was) v.spawn = T();
+  });
+  Sfx.click(); updateHud();
+}
+function useHint(free) {
+  if (!G || G.over) return;
+  if (G.keyMode) setKeyMode(false);
+  if (!free && S.hints <= 0) { toast('انتهت التلميحات. يمكنك شراء المزيد من المتجر.'); openShop(); return; }
+  const p = planNext(G.E);
+  if (!p || !p.gestures.length) { toast('لا توجد حركة مطلوبة الآن.'); return; }
+  if (!free) { S.hints--; save(); }
+  const g = p.gestures[0], n = Math.abs(g.d);
+  G.hint = { ring: g.ring, d: g.d, until: T() + 7000 };
+  const cnt = n === 1 ? 'خطوة واحدة' : n === 2 ? 'خطوتين' : n + ' خطوات';
+  toast('لفّ الحلقة المضيئة ' + cnt + (g.d > 0 ? ' مع عقارب الساعة' : ' عكس عقارب الساعة'), 3600);
+  updateHud();
+}
+function setKeyMode(on) {
+  if (!G || G.over) return;
+  if (on && S.keys <= 0) { toast('لا تملك مفاتيح. اشترِ مفتاحاً من المتجر.'); openShop(); return; }
+  G.keyMode = on; $('#t-key').classList.toggle('on', on); $('#keyHint').hidden = !on;
+}
+function useKey(i) {
+  const E = G.E; if (!E.alive[i]) return;
+  G.undo.push(snapshot()); G.moves++; S.keys--; save();
+  const waves = E.forceRemove(i); setKeyMode(false); G.hint = null;
+  Sfx.unlock(); playWaves(waves); updateHud();
+}
+
+/* ---------- input ---------- */
+let drag = null;
+const toLocal = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function pickRing(x, y) {
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < G.L.rings.length; i++) {
+    if (!G.E.alive[i] || G.vis[i].popping || G.vis[i].gone) continue;
+    const c = B.C[i], d = Math.hypot(x - c.x, y - c.y) / B.R;
+    if (d < 1.3 && d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+cv.addEventListener('pointerdown', e => {
+  if (!G || G.over || cur !== 'game') return;
+  Sfx.init(); G.lastInput = T();
+  const p = toLocal(e), r = pickRing(p.x, p.y);
+  if (r < 0) return;
+  if (G.keyMode) { useKey(r); return; }
+  const c = B.C[r];
+  drag = { r, id: e.pointerId, sx: p.x, sy: p.y, last: Math.atan2(p.y - c.y, p.x - c.x), acc: 0, tap: true, gest: { moved: false }, steps: 0 };
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id || !G) return;
+  const p = toLocal(e), c = B.C[drag.r];
+  if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 10) drag.tap = false;
+  if (Math.hypot(p.x - c.x, p.y - c.y) < B.R * .2) return;
+  const a = Math.atan2(p.y - c.y, p.x - c.x); let d = a - drag.last;
+  if (d > Math.PI) d -= TWO; if (d < -Math.PI) d += TWO; drag.last = a;
+  drag.acc += d; G.lastInput = T();
+  while (Math.abs(drag.acc) >= SR * .62) {
+    const dir = drag.acc > 0 ? 1 : -1; drag.acc -= dir * SR;
+    if (!applyStep(drag.r, dir, false, drag.gest)) { drag.acc = 0; break; }
+    drag.steps++;
+    if (!G.E.alive[drag.r]) { drag = null; return; }
+  }
+  if (drag) G.vis[drag.r].pull = clamp(drag.acc, -SR, SR);
+});
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag; drag = null;
+  if (G && G.vis[d.r]) G.vis[d.r].pull = 0;
+  if (d.tap && d.steps === 0 && G && G.E.alive[d.r]) applyStep(d.r, 1, true, d.gest);
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) { if (G && G.vis[drag.r]) G.vis[drag.r].pull = 0; drag = null; } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- win ---------- */
+function onWin() {
+  if (!G) return; const g = G, stars = starsFor(g.moves, g.L.par);
+  const rewards = [];
+  Sfx.win(); vibe([40, 50, 40, 50, 80]);
+  let gems = 0;
+  if (g.daily) {
+    const first = S.daily.doneOn !== today();
+    if (first) { S.daily.streak = (S.daily.last === yesterday()) ? S.daily.streak + 1 : 1; S.daily.last = today(); S.daily.doneOn = today(); gems = 40; S.keys++; rewards.push(['gold', 'key', '+1 مفتاح']); }
+    else gems = 5;
+  } else {
+    const prev = S.stars[g.no] || 0, first = !prev;
+    gems = first ? 10 + stars * 5 : (stars > prev ? 5 * (stars - prev) + 3 : 3);
+    if (g.no > 120 && g.no <= 220) gems *= 2;
+    if (stars > prev) S.stars[g.no] = stars;
+    if (stars === 3 && prev < 3) { S.hints++; rewards.push(['gold', 'bulb', '+1 تلميح']); }
+    if (first && g.no % 5 === 0) { S.keys++; rewards.push(['gold', 'key', '+1 مفتاح']); }
+    if (g.no >= S.unlocked) S.unlocked = g.no + 1;
+  }
+  S.gems += gems; save();
+  rewards.unshift(['', 'gem', '+' + gems + ' جوهرة']);
+  $('#w-title').textContent = g.bestCombo >= 5 ? 'مذهل!' : stars === 3 ? 'أداء مثالي!' : 'أحسنت!';
+  $('#w-sub').textContent = g.daily ? 'تحدي اليوم مكتمل' + (S.daily.streak > 1 ? ' · سلسلة ' + S.daily.streak + ' يوم' : '') : 'المستوى ' + g.no + ' مكتمل';
+  $('#w-stars').innerHTML = [1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= stars ? 'on' : 'off'}" style="--i:${i - 1}"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.4l7-.9z"/></svg>`).join('');
+  $('#w-moves').textContent = g.moves; $('#w-par').textContent = g.L.par;
+  $('#w-rewards').innerHTML = rewards.map(r => `<span class="rw ${r[0]}">${icon(r[1])}${r[2]}</span>`).join('');
+  $('#w-next').textContent = g.daily ? 'العودة للقائمة' : 'المستوى التالي';
+  confetti(B.cx, B.h * .55, 90);
+  setTimeout(() => { if (G === g) openModal('m-win'); }, 650);
+  setTimeout(() => Sfx.coin(), 1100);
+}
+
+/* ---------- loop: update + draw ---------- */
+let last = T(), idleTick = 0;
+function updateGame(t, dt) {
+  const g = G; if (!g) return;
+  if (g.sched.length) {
+    const due = g.sched.filter(s => s.at <= t); if (due.length) { g.sched = g.sched.filter(s => s.at > t); due.sort((a, b) => a.at - b.at).forEach(s => { if (s.id === g.id && G === g) s.fn(); }); }
+  }
+  const kk = 1 - Math.exp(-dt * 16);
+  g.vis.forEach((v, i) => {
+    v.ang += (v.tgt - v.ang) * (1 - Math.exp(-dt * 20));
+    v.steel += (v.steelTo - v.steel) * (1 - Math.exp(-dt * 7)); if (Math.abs(v.steelTo - v.steel) < .01) v.steel = v.steelTo;
+    v.shake = Math.max(0, v.shake - dt * 3.2); v.ready = Math.max(0, v.ready - dt * .5);
+    if (v.popping && !v.gone && t - v.popT > 620) v.gone = true;
+  });
+  g.L.links.forEach((l, k) => { if (l.type !== 'hook') return; g.lv[k].k += ((g.E.linkOpen(k) ? 1 : 0) - g.lv[k].k) * kk; });
+  if (g.hint && t > g.hint.until) g.hint = null;
+  if (!g.over && g.E.aliveCount() === 0 && g.vis.every(v => v.gone)) { g.over = true; updateHud(); after(250, onWin); }
+  if (!g.over && !g.daily && g.no <= 3 && !g.hint && !g.keyMode && t - g.lastInput > 7000 && !drag) { g.lastInput = t; useHint(true); }
+}
+function drawGame(t) {
+  const w = B.w, h = B.h; ctx.clearRect(0, 0, w, h);
+  if (!G || B.C.length !== G.L.rings.length) return;
+  const g = G, V = g.vis, L = g.L, E = g.E, R = B.R, th = B.t;
+  drawPattern(ctx, w, h, WORLDS[g.world].a);
+  drawBokeh(ctx, w, h, t, WORLDS[g.world].orbs, S.fx);
+  const order = L.rings.map((_, i) => i).sort((a, b) => ((drag && drag.r === a) ? 1 : 0) + (V[a].popping ? 2 : 0) - (((drag && drag.r === b) ? 1 : 0) + (V[b].popping ? 2 : 0)));
+  const pulse = .5 + .5 * Math.sin(t * .008);
+  for (const i of order) {
+    const v = V[i]; if (v.gone || !B.C[i]) continue;
+    const r = L.rings[i], c = B.C[i]; let x = c.x, y = c.y, s = 1, alpha = 1, spin = 0;
+    if (v.shake > 0) x += Math.sin(t * .06) * v.shake * 5;
+    if (v.popping) {
+      const k = (t - v.popT) / 600, e = eo3(k);
+      x += v.popDir[0] * B.D * 1.8 * e; y += v.popDir[1] * B.D * 1.8 * e - Math.sin(clamp(k, 0, 1) * Math.PI) * B.D * .25;
+      s = k < .25 ? lerp(1, 1.22, k / .25) : lerp(1.22, .2, (k - .25) / .75); alpha = k < .4 ? 1 : 1 - (k - .4) / .6; spin = k * 2.6 * (v.popDir[0] >= 0 ? 1 : -1);
+    } else if (v.spawn) { const k = (t - v.spawn) / 420; if (k >= 1) v.spawn = 0; else { s = .5 + .5 * eoBack(k); alpha = clamp(k * 2, 0, 1); } }
+    let glow = 0;
+    if (drag && drag.r === i) glow = .6;
+    if (v.ready > 0) glow = Math.max(glow, .5 + v.ready * .5);
+    if (g.hint && g.hint.ring === i) glow = Math.max(glow, .4 + .5 * pulse);
+    if (g.keyMode && !v.popping) glow = Math.max(glow, .35 + .45 * pulse);
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    drawRing(ctx, 0, 0, R, th, { ang: v.ang + v.pull * .45 + spin, gap: r.gap, twin: r.twin, color: r.color, steel: v.steel, sealed: r.gap === 0, alpha, glow });
+    ctx.restore();
+  }
+  // links
+  L.links.forEach((l, k) => {
+    const va = V[l.a], vb = V[l.b]; if (va.gone || vb.gone || va.popping || vb.popping) return;
+    const a = B.C[l.a], b = B.C[l.b];
+    if (l.type === 'hook') drawClasp(ctx, a.x, a.y, b.x, b.y, R, th, g.lv[k].k, 1);
+    else drawCog(ctx, (a.x + b.x) / 2, (a.y + b.y) / 2, th * 1.15, (va.ang - vb.ang) * .5, 1);
+  });
+  // hint overlay
+  if (g.hint && !V[g.hint.ring].gone) {
+    const v = V[g.hint.ring], c = B.C[g.hint.ring], dir = Math.sign(g.hint.d) || 1, n = Math.min(Math.abs(g.hint.d), 6), rr0 = R * 1.34;
+    const a0 = v.ang, a1 = a0 + dir * n * SR;
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,226,120,.95)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(c.x, c.y, rr0, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+    const ex = c.x + Math.cos(a1) * rr0, ey = c.y + Math.sin(a1) * rr0, tg = a1 + dir * Math.PI / 2;
+    ctx.fillStyle = 'rgba(255,226,120,.98)'; ctx.beginPath();
+    ctx.moveTo(ex + Math.cos(tg) * 9, ey + Math.sin(tg) * 9); ctx.lineTo(ex + Math.cos(tg - 2.5) * 10, ey + Math.sin(tg - 2.5) * 10); ctx.lineTo(ex + Math.cos(tg + 2.5) * 10, ey + Math.sin(tg + 2.5) * 10); ctx.closePath(); ctx.fill();
+    const pp = (t * .0011) % 1, pa = a0 + (a1 - a0) * pp;
+    ctx.globalAlpha = .9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(c.x + Math.cos(pa) * rr0, c.y + Math.sin(pa) * rr0, 6, 0, TWO); ctx.fill();
+    ctx.restore();
+  }
+  drawParts(ctx);
+}
+function drawMenu(t) {
+  const w = MC.w, h = MC.h; mctx.clearRect(0, 0, w, h);
+  drawPattern(mctx, w, h, WORLDS[0].a);
+  drawBokeh(mctx, w, h, t, WORLDS[0].orbs, S.fx);
+  const D = Math.min(w * .27, h * .165), cx = w / 2, cy = h * .29 + Math.sin(t * .0007) * 5, R = RN * D, th = TN * D;
+  const pos = [[0, 0]]; for (let k = 0; k < 6; k++) pos.push([Math.cos(k * Math.PI / 3 + Math.PI / 6) * D, Math.sin(k * Math.PI / 3 + Math.PI / 6) * D]);
+  const col = [2, 0, 3, 5, 6, 8, 9], gaps = [2, 2, 1, 2, 1, 2, 2];
+  pos.forEach((p, i) => {
+    const ang = i * 1.1 + t * .00032 * (i % 2 ? 1 : -1) + Math.sin(t * .0006 + i) * .35;
+    drawRing(mctx, cx + p[0], cy + p[1], R, th, { ang, gap: gaps[i], twin: i === 3, color: col[i], steel: 0, sealed: false, alpha: 1, glow: 0 });
+  });
+  for (let k = 1; k <= 6; k++) { drawClasp(mctx, cx, cy, cx + pos[k][0], cy + pos[k][1], R, th, 0, 1); const n = k % 6 + 1; drawClasp(mctx, cx + pos[k][0], cy + pos[k][1], cx + pos[n][0], cy + pos[n][1], R, th, 0, 1); }
+}
+function frame() {
+  const t = T(), dt = Math.min(.05, (t - last) / 1000); last = t;
+  try {
+    if (cur === 'game') { updateGame(t, dt); updateParts(dt); drawGame(t); }
+    else if (cur === 'menu') drawMenu(t);
+  } catch (e) { console.error(e); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- shop / settings / wiring ---------- */
+function openShop() { $('#sh-gems').textContent = S.gems; openModal('m-shop-m'); }
+function buy(kind) {
+  const cost = kind === 'hint' ? 30 : 45;
+  if (S.gems < cost) { toast('رصيدك لا يكفي. أكمل المزيد من المستويات لتجمع الجواهر.'); Sfx.error(); return; }
+  S.gems -= cost; if (kind === 'hint') S.hints += 3; else S.keys += 1; save(); Sfx.coin();
+  $('#sh-gems').textContent = S.gems; $('#m-gems').textContent = S.gems; updateHud();
+  toast(kind === 'hint' ? 'أُضيفت 3 تلميحات' : 'أُضيف مفتاح ذهبي');
+}
+function syncSwitches() { [['sound', '#sw-sound'], ['vibe', '#sw-vibe'], ['fx', '#sw-fx']].forEach(([k, id]) => $(id).setAttribute('aria-checked', S[k] ? 'true' : 'false')); }
+[['sound', '#sw-sound'], ['vibe', '#sw-vibe'], ['fx', '#sw-fx']].forEach(([k, id]) => $(id).addEventListener('click', () => { S[k] = !S[k]; save(); syncSwitches(); if (k === 'sound' && S.sound) { Sfx.init(); Sfx.click(); } if (k === 'vibe') vibe(30); }));
+let resetArm = 0;
+$('#s-reset').addEventListener('click', () => {
+  const b = $('#s-reset');
+  if (!resetArm) { resetArm = 1; b.textContent = 'اضغط مرة أخرى للتأكيد'; setTimeout(() => { resetArm = 0; b.textContent = 'إعادة ضبط التقدم'; }, 3500); return; }
+  S = DEF(); save(); resetArm = 0; b.textContent = 'إعادة ضبط التقدم'; syncSwitches(); refreshMenu(); closeModal('m-set'); toast('تمت إعادة ضبط التقدم');
+});
+$('#m-play').addEventListener('click', () => { Sfx.init(); Sfx.click(); startLevel(S.unlocked); });
+$('#m-levels').addEventListener('click', () => { Sfx.init(); Sfx.click(); go('levels'); });
+$('#m-daily').addEventListener('click', () => { Sfx.init(); Sfx.click(); startLevel(0, true); });
+$('#m-settings').addEventListener('click', () => { Sfx.init(); Sfx.click(); syncSwitches(); openModal('m-set'); });
+$('#m-shop').addEventListener('click', () => { Sfx.init(); Sfx.click(); openShop(); });
+$('#s-close').addEventListener('click', () => closeModal('m-set'));
+$('#sh-close').addEventListener('click', () => { closeModal('m-shop-m'); refreshMenu(); updateHud(); });
+$('#buy-hint').addEventListener('click', () => buy('hint'));
+$('#buy-key').addEventListener('click', () => buy('key'));
+$$('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target === m && m.id !== 'm-win') { m.classList.remove('open'); refreshMenu(); updateHud(); } }));
+$('#l-back').addEventListener('click', () => go('menu'));
+$('#l-scroll').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (!b) return; const n = +b.dataset.n; if (n > S.unlocked) { Sfx.error(); toast('أكمل المستويات السابقة أولاً'); return; } Sfx.click(); startLevel(n); });
+$('#g-back').addEventListener('click', () => { Sfx.click(); go('menu'); });
+$('#t-undo').addEventListener('click', undo);
+$('#t-hint').addEventListener('click', () => { Sfx.init(); useHint(false); });
+$('#t-key').addEventListener('click', () => { Sfx.init(); if (G) setKeyMode(!G.keyMode); });
+$('#t-reset').addEventListener('click', () => { if (!G) return; Sfx.click(); startLevel(G.no, G.daily); });
+$('#w-next').addEventListener('click', () => { Sfx.click(); if (G && G.daily) { closeModal('m-win'); go('menu'); } else startLevel(G.no + 1); });
+$('#w-again').addEventListener('click', () => { Sfx.click(); startLevel(G.no, G.daily); });
+$('#w-menu').addEventListener('click', () => { Sfx.click(); closeModal('m-win'); go('menu'); });
+document.addEventListener('visibilitychange', () => { last = T(); });
+document.addEventListener('dblclick', e => e.preventDefault());
+
+window.__ringora = { get G() { return G; }, get B() { return B; }, S: () => S, startLevel, applyStep, go };
+refreshMenu(); syncSwitches(); applyWorld(0);
+requestAnimationFrame(() => { Object.assign(MC, sizeCanvas(mcv, mctx)); frame(); });
+})();
+
+</script>
+
+</body></html>
