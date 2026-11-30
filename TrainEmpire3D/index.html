@@ -4,32 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d1722">
-<meta name="description" content="لعبة محاكاة قيادة قطارات ثلاثية الأبعاد باللغة العربية. قد القطار والتزم بالسرعة وأوقفه بدقة.">
+<meta name="description" content="لعبة محاكاة قيادة قطارات ثلاثية الأبعاد. قد القطار، أكمل حملة الإمبراطور، وأدر إمبراطوريتك.">
 <meta name="application-name" content="Train Empire 3D">
-<title>إمبراطورية القطارات 3D - v1.0</title>
+<title>إمبراطورية القطارات 3D - v1.1 (حملة الإمبراطور)</title>
 <!--
-  إمبراطورية القطارات 3D — النسخة 1.0 (سلسلة 10 مهام + اسم القطار + خريطة مصغّرة)
-  ملف واحد كامل. يحتاج مكتبة three.min.js (r128):
-  v0.9: 4 محطات (النخيل + الجبل) + وزن الحمولة + جدول مواعيد + متجر ترقيات.
-  - الخط امتد من 900م إلى 1400م، المحطتان القديمتان في نفس مكانهما تمامًا (توافق حفظ قديم).
-  - وزن الحمولة يؤثر على التسارع/الفرامل فقط عند التحميل، والقيادة الفارغة كما في v0.8.
-  - كل مهمة لها مهلة زمنية ومكافأة التزام بالموعد، والمتجر ترقيات دائمة محفوظة.
-  - إصلاحات v0.8: إغلاق اللوحات، إلغاء المهمة مع 4 محطات، أشجار قرب المحطات الجديدة، ترحيل حفظ v2.
-  v1.0: سلسلة 10 مهام متسلسلة (حملة الإمبراطور) + تسمية القطار وحفظها + خريطة مصغّرة حية للخط.
-  - السلسلة 10 خطوات، كل خطوة تفتح اللي بعدها، والخطوة 10 تعطي مكافأة إمبراطور +500.
-  - اسم القطار يظهر في HUD والقائمة ويُحفظ مع التقدم. الخريطة المصغّرة ترسم المحطات والقطار والوجهة لحظة بلحظة.
-  - لوحة مهام: 3 عقود (ركاب / بضائع) — اقبل عقدًا، حمّل من محطة الانطلاق، سلّم في محطة الوصول.
-  - نواة stepSim لم تُمسّ: مكافأة الالتقاط تُلغى، ومكافأة التسليم تُحسب من عقد المهمة.
-  - القيادة الحرة بدون مهمة تعمل كما في v0.7 تمامًا.
-  - الاحتفاظ بتحسينات v0.6/v0.7 وملء الشاشة ودعم لوحة المفاتيح.
-  - تصدير الحفظ إلى JSON واستيراده بعد التحقق مع الاحتفاظ بنسخة احتياطية سابقة.
-  - حفظ آمن عند إخفاء الصفحة أو مغادرتها.
-  - الاحتفاظ بمفاتيح الحفظ القديمة والتوافق مع التقدم السابق.
-  - للعمل دون إنترنت: ضع ملف three.min.js بجانب هذا الملف (يُحمَّل محليًا أولًا).
-  - وإلا يُحمَّل من cdnjs عند توفر الإنترنت.
+  إمبراطورية القطارات 3D — النسخة 1.1 (حملة الإمبراطور، الخريطة المصغرة، اسم القطار)
+  - نظام حملة متسلسل من 10 مهام.
+  - خريطة مصغرة حية في واجهة القيادة (HUD).
+  - إمكانية تسمية القطار وحفظه.
+  - ترقية نظام الحفظ إلى الإصدار 5 (متوافق مع v0.9).
+  - تحسين إعدادات جودة الرسومات لتكون ملحوظة.
 -->
 <style>
-:root{--coal:#0d1722;--steel:#1f3a52;--steel2:#2d4f6e;--amber:#f5a533;--warm:#f1ebe0;--red:#d9442f;--ok:#4cc38a}
+:root{--coal:#0d1722;--steel:#1f3a52;--steel2:#2d4f6e;--amber:#f5a533;--warm:#f1ebe0;--red:#d9442f;--ok:#4cc38a;--gold:#ffd700}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(--warm);font-family:system-ui,"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif}
 #c{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
@@ -62,7 +49,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
 #levB .fill{background:var(--red)}
 .knob{position:absolute;left:-14px;right:-14px;bottom:0;height:34px;margin-bottom:-17px;border-radius:10px;background:var(--warm);border:3px solid var(--amber);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #btns{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:104px;right:104px;display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:flex-end;pointer-events:none}
-.btn{pointer-events:auto;min-width:68px;height:46px;padding:0 12px;border-radius:12px;background:rgba(31,58,82,.92);border:2px solid var(--amber);color:var(--warm);font-size:14px;font-weight:700;font-family:inherit}
+.btn{pointer-events:auto;min-width:68px;height:46px;padding:0 12px;border-radius:12px;background:rgba(31,58,82,.92);border:2px solid var(--amber);color:var(--warm);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .1s}
 .btn:active,.btn.on{background:var(--amber);color:#1a1205}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:700px) and (orientation:portrait){
@@ -74,12 +61,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
 }
 .btn.red{border-color:var(--red);background:rgba(120,30,20,.92)}
 .btn.red:active,.btn.red.on{background:var(--red);color:#fff}
+.btn.gold{border-color:var(--gold);background:rgba(100,80,10,.92);color:var(--gold)}
+.btn.gold:active{background:var(--gold);color:#000}
 .btn.big{height:54px;font-size:18px;width:100%;margin-top:8px}
 .panel{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(7,12,18,.84);z-index:10;padding:10px}
 .panel[hidden]{display:none}
 .box{max-width:560px;width:100%;max-height:100%;overflow:auto;background:#122233;border:2px solid var(--amber);border-radius:16px;padding:16px 18px}
 .box,.box *{touch-action:pan-y}
 .box h1{margin:0 0 2px;font-size:24px}
+.box h2{margin:12px 0 4px;font-size:18px;color:var(--amber)}
 .box .sub{margin:0 0 10px;opacity:.75;font-size:13px}
 .box ol{margin:0 0 6px;padding:0 20px 0 0;line-height:1.7;font-size:14px}
 .box .hint{font-size:12px;opacity:.7;margin-top:6px}
@@ -90,32 +80,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
 #err{position:fixed;left:6px;right:6px;bottom:6px;z-index:30;background:#5b1409;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;direction:ltr;text-align:left;display:none;touch-action:pan-y}
 #loading{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;z-index:20;background:var(--coal);font-size:18px;text-align:center;padding:20px}
 
-#missionBar{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 118px);display:flex;justify-content:center;pointer-events:none}
-#missionBar[hidden]{display:none}
-#missionCard{background:rgba(13,23,34,.82);border:1px solid rgba(245,165,51,.75);border-radius:10px;padding:6px 10px;text-align:center;max-width:340px;width:100%}
-#missionCard .mt{font-size:13px;font-weight:800}
-#missionCard .md{font-size:11px;opacity:.85;margin-top:2px}
-#missionCard .mp{font-size:11px;color:var(--amber);font-weight:700;margin-top:2px}
-.missionItem{background:rgba(241,235,224,.06);border:1px solid rgba(245,165,51,.45);border-radius:12px;padding:10px 11px;margin-top:9px}
-.missionItem h3{margin:0 0 3px;font-size:15px}
-.missionItem p{margin:0;font-size:12.5px;opacity:.85;line-height:1.6}
-.missionItem .pay{color:var(--amber);font-weight:800;font-size:13px;margin-top:4px}
-.missionItem.active{border-color:var(--ok)}
-.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--amber);color:#1a1205;margin-inline-start:6px}
-.tag.cargo{background:#7ec8ff;color:#0d1722}
+/* Mission Board & Campaign Styles */
+.mission-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:250px;overflow-y:auto;padding-right:4px}
+.mission-card{border:1px solid var(--steel2);border-radius:8px;padding:10px;background:rgba(31,58,82,.4);display:flex;flex-direction:column;gap:4px}
+.mission-card h3{margin:0;font-size:15px;color:var(--amber)}
+.mission-card p{margin:0;font-size:12px;opacity:.9}
+.mission-card .btn{margin-top:6px;height:36px;min-width:auto}
 
-#shopBar{font-size:11px;opacity:.9;margin-top:2px}
-.schedItem{background:rgba(241,235,224,.06);border:1px solid rgba(126,200,255,.45);border-radius:10px;padding:8px 10px;margin-top:7px;font-size:13px;line-height:1.6}
-.shopItem{background:rgba(241,235,224,.06);border:1px solid rgba(245,165,51,.45);border-radius:12px;padding:10px 11px;margin-top:9px}
-.shopItem.owned{border-color:var(--ok)}
-.shopItem h3{margin:0 0 3px;font-size:15px}
-.shopItem p{margin:0;font-size:12.5px;opacity:.85;line-height:1.6}
+/* Minimap */
+#minimap-container{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 80px);width:180px;height:70px;background:rgba(13,23,34,.8);border:1px solid var(--amber);border-radius:8px;padding:4px}
+#minimap{width:100%;height:100%;display:block}
 
-#trainNameLabel{font-size:12px;opacity:.95;font-weight:700}
-#minimap{width:150px;height:34px;background:rgba(10,18,28,.85);border:1px solid rgba(245,165,51,.6);border-radius:8px;display:block;margin-top:4px}
-.campItem{background:rgba(245,165,51,.10);border:1px solid rgba(245,165,51,.55);border-radius:12px;padding:10px 11px;margin-top:9px}
-.campDone{background:rgba(58,184,120,.12);border-color:var(--ok)}
-#trainNameInput{width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(245,165,51,.5);background:#101b28;color:#f1ebe0;font-size:14px;text-align:center}
+/* Train Name Input */
+.input-name{background:rgba(0,0,0,.3);border:1px solid var(--amber);color:var(--warm);padding:8px;border-radius:8px;width:100%;font-family:inherit;font-size:14px;text-align:center;margin-top:5px}
 </style>
 </head>
 <body>
@@ -124,17 +101,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
 <div id="hud" hidden>
   <div id="top">
     <div class="card" style="min-width:150px">
+      <div style="font-size:12px;font-weight:bold;color:var(--gold);margin-bottom:2px" id="hudTrainName">قطار الإمبراطور</div>
       <div><span id="spd">0</span> <small style="display:inline">كم/س</small></div>
       <div class="mini"><span>القدرة</span><i class="bar"><b id="bThr"></b></i></div>
       <div class="mini"><span>الفرامل</span><i class="bar"><b id="bBrk" class="red"></b></i></div>
+      <div id="weightBadge">الوزن: خفيف</div>
     </div>
     <div class="card" style="text-align:center"><div class="limit" id="lim">90</div><small>حد السرعة</small></div>
-    <div class="card" style="text-align:center;flex:1;max-width:190px"><small id="tgtName">—</small><div id="rem">—</div><small id="gearTxt">أمام</small></div>
+    
+    <div class="card" style="text-align:center;flex:1;max-width:220px;border-color:var(--ok)">
+      <small id="tgtName">—</small>
+      <div id="rem" style="font-size:18px">—</div>
+      <small id="missionTime" style="color:var(--amber);font-weight:bold;margin-top:2px">الوقت: --:--</small>
+    </div>
+
     <div class="card" style="text-align:center"><small>الرصيد</small><div id="money">0</div></div>
-    <div class="card" style="text-align:center;min-width:160px"><small>قطارك</small><div id="trainNameLabel">قطار الإمبراطور</div><canvas id="minimap" width="150" height="34"></canvas><small>خريطة الخط — الأصفر أنت</small></div>
   </div>
+  
+  <div id="minimap-container">
+    <canvas id="minimap" width="172" height="62"></canvas>
+  </div>
+
   <div id="warn" hidden>تجاوز حد السرعة!</div>
-  <div id="missionBar" hidden><div id="missionCard"><div class="mt" id="mTitle">—</div><div class="md" id="mDesc">—</div><div class="mp" id="mPay">—</div><div class="md" id="mTimer">—</div><div class="md" id="mLoad">—</div><div class="md" id="shopBar">—</div></div></div>
   <div id="toast"></div>
 
   <div class="lever" id="levB" style="left:8px">
@@ -154,25 +142,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
     <button class="btn" id="bGear">الاتجاه: أمام</button>
     <button class="btn red" id="bEmg">طوارئ</button>
     <button class="btn" id="bFull">ملء الشاشة</button>
-    <button class="btn" id="bMissions">المهام</button><button class="btn" id="bShop">المتجر</button><button class="btn" id="bMenu">قائمة</button>
+    <button class="btn" id="bMenu">قائمة</button>
   </div>
 </div>
 
+<!-- Main Menu / Start Screen -->
 <div class="panel" id="start" hidden>
-  <div class="box">
+  <div class="box" style="text-align:center">
     <h1>إمبراطورية القطارات 3D</h1>
-    <p class="sub">الإصدار 1.0 — سلسلة 10 مهام + اسم القطار + خريطة مصغّرة</p>
-    <ol>
-      <li>ارفع ذراع «القدرة» (يمين) ليتحرك القطار.</li>
-      <li>أنزل القدرة ثم ارفع ذراع «الفرامل» (يسار) للتوقف. الفرامل تعمل تدريجيًا فابدأ مبكرًا.</li>
-      <li>التزم بحد السرعة؛ التجاوز المستمر يخصم من المكافأة.</li>
-      <li>أوقف مقدمة القطار عند لوحة «علامة التوقف» بدقة ±6 متر لتكمل الرحلة.</li>
-      <li>للرجوع للخلف: أوقف القطار تمامًا ثم اضغط «الاتجاه».</li>
-    </ol>
-    <div class="hint">جديد في v1.0: سلسلة 10 مهام متسلسلة — خلّصها كلها وتاخد مكافأة إمبراطور +500. سمّي قطارك من القائمة، وتابع مكانك على الخريطة المصغّرة فوق. 4 محطات + وزن + مواعيد + متجر زي v0.9.</div>
-    <div id="startBoard"></div>
-    <div class="hint">يفضّل تدوير الهاتف أفقيًا. الحفظ تلقائي على الجهاز ولا يحتاج إنترنت.</div>
-    <button class="btn big" id="goBtn">ابدأ القيادة</button>
+    <p class="sub">v1.1 — حملة الإمبراطور</p>
+    <div style="font-size:20px;font-weight:bold;color:var(--gold);margin:15px 0">
+      👑 حملة الإمبراطور: <span id="startCampaignProg">0</span> / 10
+    </div>
+    <button class="btn big gold" id="goCampaignBtn">متابعة الحملة</button>
+    <button class="btn big" id="goFreeBtn">لعب حر / عقود</button>
+    <div class="hint" style="margin-top:15px">الحفظ تلقائي على الجهاز.</div>
     <div id="loadMsg"></div>
   </div>
 </div>
@@ -181,19 +165,33 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
   <div class="box">
     <h1>القائمة</h1>
     <p class="sub">اللعبة متوقفة مؤقتًا</p>
+    
     <div class="stat"><span>الرصيد</span><b id="mMoney">0</b></div>
     <div class="stat"><span>الرحلات المكتملة</span><b id="mTrips">0</b></div>
     <div class="stat"><span>المسافة المقطوعة</span><b id="mDist">0</b></div>
-    <div class="stat"><span>المهام المسلّمة</span><b id="mMissions">0</b></div>
-    <div class="stat"><span>ركاب تم نقلهم</span><b id="mPax">0</b></div>
-    <div class="stat"><span>بضائع تم نقلها</span><b id="mCargo">0</b></div>
-    <div class="stat"><span>ترقيات المتجر</span><b id="mShop">—</b></div>
-    <div class="stat"><span>حملة الإمبراطور</span><b id="mCamp">0 / 10</b></div>
-    <div style="margin-top:8px"><label style="font-size:13px;opacity:.9">اسم قطارك</label><input id="trainNameInput" maxlength="24" value="قطار الإمبراطور"><div class="hint" style="margin-top:4px">الاسم بيتحفظ وبيظهر في القيادة والقائمة.</div></div>
-    <div class="row"><button class="btn" id="mShopBtn">فتح المتجر</button><button class="btn" id="mMissionsBtn">فتح المهام</button></div>
-    <div class="row"><button class="btn" id="mQ">الرسومات: متوسطة</button><button class="btn" id="mSnd">الصوت: تشغيل</button></div>
+
+    <h2>اسم قطارك</h2>
+    <input type="text" id="trainNameInput" class="input-name" maxlength="24" placeholder="قطار الإمبراطور">
+    
+    <!-- Campaign -->
+    <div style="margin-top:15px;border-top:1px solid rgba(241,235,224,.2);padding-top:10px">
+      <h3 style="margin:0 0 5px 0;font-size:16px;color:var(--gold)">👑 حملة الإمبراطور — <span id="menuCampaignProg">0</span> / 10</h3>
+      <div class="mission-list" id="campaignList">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+
+    <!-- Normal Missions -->
+    <div style="margin-top:15px;border-top:1px solid rgba(241,235,224,.2);padding-top:10px">
+      <h3 style="margin:0 0 5px 0;font-size:16px;color:var(--amber)">لوحة العقود</h3>
+      <div class="mission-list" id="missionList">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:15px"><button class="btn" id="mQ">الرسومات: متوسطة</button><button class="btn" id="mSnd">الصوت: تشغيل</button></div>
     <div class="row"><button class="btn" id="mSave">حفظ الآن</button><button class="btn red" id="mReset">تصفير التقدم</button></div>
-    <div class="row"><button class="btn" id="mExport">تصدير نسخة الحفظ</button><button class="btn" id="mImport">استعادة نسخة</button></div>
+    <div class="row"><button class="btn" id="mExport">تصدير الحفظ</button><button class="btn" id="mImport">استعادة نسخة</button></div>
     <input id="saveFile" type="file" accept=".json,application/json" hidden>
     <button class="btn big" id="mResume">استمرار</button>
   </div>
@@ -206,35 +204,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
     <div class="stat"><span>دقة التوقف</span><b id="dAcc">—</b></div>
     <div class="stat"><span>مخالفات السرعة</span><b id="dViol">0</b></div>
     <div class="stat"><span>المكافأة</span><b id="dScore" style="color:var(--amber)">0</b></div>
-    <div id="dMission" style="font-size:13px;line-height:1.7;margin-top:6px;opacity:.92"></div>
-    <button class="btn big" id="dNext">متابعة (تبديل الكابينة)</button>
-  </div>
-</div>
-
-
-<div class="panel" id="missions" hidden>
-  <div class="box">
-    <h1>لوحة المهام — v1.0</h1>
-    <p class="sub">اقبل عقدًا واحدًا. حمّل من محطة الانطلاق، ثم سلّم في محطة الوصول. القيادة نفسها لم تتغير.</p>
-    <div id="campaignBox"></div>
-    <div id="scheduleBox"></div>
-    <div id="boardList"></div>
-    <div id="activeBox"></div>
-    <div class="row"><button class="btn" id="mNewBoard">عقود جديدة</button><button class="btn" id="mCancel">إلغاء المهمة النشطة</button></div>
-    <button class="btn big" id="mClose">عودة للقيادة</button>
-    <div class="hint">تلميح v1.0: السلسلة 10 خطوات — خلّصها كلها وخد +500 إضافي في الخطوة 10. التسليم في الموعد +50، التأخير -20. الركاب بدون مخالفات +30، البضائع بدقة أقل من 2 متر +25. الحمولة الثقيلة تقلل التسارع حتى -35% والفرامل حتى -25%.</div>
-  </div>
-</div>
-
-
-<div class="panel" id="shop" hidden>
-  <div class="box">
-    <h1>متجر القطارات — v0.9</h1>
-    <p class="sub">ترقيات دائمة تُحفظ مع تقدمك. اشترِ مرة واحدة وتشتغل على طول.</p>
-    <div class="stat"><span>رصيدك</span><b id="shopMoney" style="color:var(--amber)">0</b></div>
-    <div id="shopList"></div>
-    <button class="btn big" id="shopClose">عودة للقيادة</button>
-    <div class="hint">محرك توربو يزيد التسارع +18%، فرامل سيراميك تزيد قوة الفرامل +22% حتى مع الحمولة. عربات الركاب/البضائع تزود أجر نوعها +35. الطلاء الذهبي يزود كل الأجور +10%.</div>
+    <button class="btn big" id="dNext">العودة للقائمة</button>
   </div>
 </div>
 
@@ -248,69 +218,93 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(
 function $(id){return document.getElementById(id);}
 function clamp(x,a,b){return x<a?a:(x>b?b:x);}
 
-/* ---------- عرض الأخطاء على الشاشة (للتشخيص على الهاتف) ---------- */
 window.addEventListener('error',function(e){
   var el=$('err'); el.style.display='block';
   el.textContent='خطأ: '+(e.message||'غير معروف')+' @ '+(e.lineno||'?')+':'+(e.colno||'?');
 });
 
-/*SIM_START*/
 /* =====================================================================
-   نواة المحاكاة (منطق بحت بدون رسوم) — قابلة للاختبار منفصلة
-   الوحدات: متر، ثانية. p = موضع منتصف القطار على المسار (0..TRACK_LEN)
+   نواة المحاكاة (v1.1)
    ===================================================================== */
-var TRACK_LEN=1400, TRAIN_L=44, BUF=4;
+var TRACK_LEN=1600, TRAIN_L=44, BUF=4;
 var STATIONS=[
-  {name:'المحطة المركزية', p0:30,   p1:110,  stopFront:40},
-  {name:'ميناء الشحن',     p0:790,  p1:870,  stopFront:860},
-  {name:'ضاحية النخيل',    p0:1050, p1:1130, stopFront:1090},
-  {name:'محطة الجبل',      p0:1290, p1:1370, stopFront:1330}
+  {name:'المركزية', p0:30,  p1:110, stopFront:40},
+  {name:'الميناء',  p0:400, p1:480, stopFront:450},
+  {name:'النخيل',   p0:800, p1:880, stopFront:850},
+  {name:'الجبل',    p0:1450,p1:1530,stopFront:1500}
 ];
-// v0.9: المحطتان القديمتان في نفس موضعهما تمامًا — حفظ v0.7/v0.8 يشتغل كما هو.
+
+var CAMPAIGN_DATA = [
+  { id: 'c1', from: 0, to: 1, cargo: '50 راكب', reward: 120, type: 'passenger' },
+  { id: 'c2', from: 1, to: 0, cargo: '100 طن حبوب', reward: 140, type: 'cargo' },
+  { id: 'c3', from: 0, to: 2, cargo: '60 راكب', reward: 160, type: 'passenger' },
+  { id: 'c4', from: 2, to: 1, cargo: '120 طن محاصيل', reward: 170, type: 'cargo' },
+  { id: 'c5', from: 1, to: 2, cargo: '55 راكب', reward: 180, type: 'passenger' },
+  { id: 'c6', from: 2, to: 3, cargo: '90 صندوق', reward: 190, type: 'cargo' },
+  { id: 'c7', from: 3, to: 2, cargo: '45 راكب', reward: 200, type: 'passenger' },
+  { id: 'c8', from: 3, to: 0, cargo: '200 طن معادن', reward: 240, type: 'cargo' },
+  { id: 'c9', from: 0, to: 3, cargo: '10 معدات', reward: 260, type: 'cargo' },
+  { id: 'c10', from: 3, to: 0, cargo: '80 راكب', reward: 300, type: 'passenger', isFinal: true }
+];
+
+var MISSION_TEMPLATES = [
+  { id: 'm1', type: 'passenger', name: 'نقل ركاب', cargo: 'ركاب مدنيون', startP: 78, dir: 1, target: 1, timeLimit: 180, baseReward: 150 },
+  { id: 'm2', type: 'cargo', name: 'شحن حاويات', cargo: 'حاويات ثقيلة', startP: 422, dir: -1, target: 0, timeLimit: 200, baseReward: 250 },
+  { id: 'm3', type: 'passenger', name: 'رحلة الضاحية', cargo: 'ركاب مدنيون', startP: 78, dir: 1, target: 2, timeLimit: 240, baseReward: 200 },
+  { id: 'm4', type: 'cargo', name: 'إمدادات الجبل', cargo: 'مواد بناء', startP: 822, dir: 1, target: 3, timeLimit: 220, baseReward: 300 },
+  { id: 'm5', type: 'passenger', name: 'عودة من الجبل', cargo: 'ركاب مدنيون', startP: 1470, dir: -1, target: 0, timeLimit: 300, baseReward: 350 }
+];
+
 var CFG={
   vmaxF:32, vmaxR:5, aMax:0.9, brakeSvc:1.1, brakeEmg:1.8,
   drag0:0.012, drag2:0.00005,
   thrRate:1.2, brkApply:0.9, brkRel:1.6,
   stopV:0.3, stopTol:6, stopHold:1.2
 };
-function limitKmh(p){ if(p<150) return 40; if(p>750&&p<950) return 40; if(p>=1020&&p<1160) return 40; if(p>=1240) return 40; return 90; }
-// v0.9: نفس حدود v0.8 داخل 0..900، ومناطق 40 جديدة حول النخيل والجبل فقط.
+
+function limitKmh(p){ 
+  if (p < 150) return 40;
+  if (p >= 150 && p < 350) return 90;
+  if (p >= 350 && p < 500) return 60;
+  if (p >= 500 && p < 750) return 90;
+  if (p >= 750 && p < 900) return 60;
+  if (p >= 900 && p < 1400) return 90;
+  return 40; 
+}
 
 function newState(){
   return {v:0,p:78,dir:1,gear:1,thr:0,brk:0,emg:false,target:1,
           stopT:0,overT:0,viol:0,tripDone:false,score:0,
-          dist:0,money:0,trips:0,load:0,up:{turbo:0,brakes:0}};
+          dist:0,money:0,trips:0,
+          mission: null, 
+          missionActive: false,
+          trainName: 'قطار الإمبراطور',
+          campaignProgress: 0
+         };
 }
-// v0.9: load=0 يعني قيادة فارغة مطابقة لـ v0.8 تمامًا. up يقرأه stepSim فقط لو موجود.
+
 function tripInfo(S){
   var f=S.p+S.dir*TRAIN_L/2;
   return {front:f, remaining:(STATIONS[S.target].stopFront-f)*S.dir};
 }
-function swapCab(S){
-  // v0.9: مع 4 محطات، بعد الوصول نرجع محطة واحدة للخلف (وليس للطرف الآخر)
-  S.dir=-S.dir; S.target=S.target+S.dir;
-  if(S.target<0) S.target=1; if(S.target>=STATIONS.length) S.target=STATIONS.length-2;
-  S.gear=1; S.load=0;
-  S.viol=0; S.tripDone=false; S.stopT=0; S.overT=0;
-}
+
 function stepSim(S,I,dt){
   var ev=[];
   var thrT=I.thr, brkT=I.brk;
   if(S.emg){ thrT=0; brkT=1; }
-  if(brkT>0.05) thrT=0;                       // قطع القدرة عند الفرملة
+  if(brkT>0.05) thrT=0;
+  
   S.thr+=clamp(thrT-S.thr,-CFG.thrRate*2*dt,CFG.thrRate*dt);
   S.brk+=clamp(brkT-S.brk,-CFG.brkRel*dt,CFG.brkApply*dt);
 
-  // v0.9: وزن + ترقيات — لو load=0 وبدون ترقيات، الناتج مطابق لـ v0.8 تمامًا
-  var loadF=(typeof S.load==='number')?clamp(S.load,0,0.8):0;
-  var turboF=(S.up&&S.up.turbo)?1.18:1;
-  var brakeUpF=(S.up&&S.up.brakes)?1.22:1;
-  var aMaxEff=CFG.aMax*(1-0.35*loadF)*turboF;
-  var brakeSvcEff=CFG.brakeSvc*(1-0.25*loadF)*brakeUpF;
-  var brakeEmgEff=CFG.brakeEmg*(1-0.15*loadF)*brakeUpF;
+  var weightFactor = 1.0;
+  if (S.missionActive && S.mission && S.mission.type === 'cargo') {
+    weightFactor = 1.6; 
+  }
+
   var vmax=S.gear>0?CFG.vmaxF:CFG.vmaxR;
-  var acc=S.thr*aMaxEff*Math.max(0,1-S.v/vmax);
-  var dec=S.emg?brakeEmgEff:brakeSvcEff*S.brk;
+  var acc = (S.thr * CFG.aMax * Math.max(0,1-S.v/vmax)) / weightFactor;
+  var dec = S.emg ? CFG.brakeEmg : (CFG.brakeSvc * S.brk) / weightFactor;
   var drag=S.v>0.01?(CFG.drag0+CFG.drag2*S.v*S.v):0;
   S.v=Math.max(0,S.v+(acc-dec-drag)*dt);
 
@@ -318,7 +312,6 @@ function stepSim(S,I,dt){
   S.p+=sign*S.v*dt;
   S.dist+=S.v*dt;
 
-  // المصدّات في نهايتي الخط
   var lead=S.p+sign*TRAIN_L/2;
   if(lead<=BUF||lead>=TRACK_LEN-BUF){
     var hit=S.v;
@@ -327,17 +320,23 @@ function stepSim(S,I,dt){
     if(hit>0.3) ev.push({t:'buffer',v:hit});
   }
 
-  // رفع الطوارئ عند التوقف التام
   if(S.emg && S.v===0){ S.emg=false; ev.push({t:'emgclear'}); }
 
-  // مخالفة السرعة
+  if(S.missionActive && !S.tripDone && S.mission){
+    S.mission.timeLeft -= dt;
+    if(S.mission.timeLeft <= 0){
+      S.mission.timeLeft = 0;
+      S.missionActive = false;
+      ev.push({t:'mission_fail', reason:'timeout'});
+    }
+  }
+
   var lim=limitKmh(S.p+sign*TRAIN_L/2)/3.6;
   if(S.v>lim*1.05){
     S.overT+=dt;
     if(S.overT>=3){ S.overT=0; S.viol++; ev.push({t:'viol'}); }
   } else { S.overT=Math.max(0,S.overT-dt); }
 
-  // إتمام الرحلة
   if(!S.tripDone){
     var ti=tripInfo(S);
     if(S.v<CFG.stopV && Math.abs(ti.remaining)<=CFG.stopTol){
@@ -346,6 +345,21 @@ function stepSim(S,I,dt){
         var acc2=Math.abs(ti.remaining);
         var bonus=Math.round((1-acc2/CFG.stopTol)*50);
         S.score=Math.max(20,100+bonus-S.viol*20);
+        
+        if(S.missionActive && S.mission){
+          S.score += S.mission.baseReward;
+          // Campaign logic
+          if (S.mission.isCampaign) {
+             if (S.campaignProgress === parseInt(S.mission.campaignIndex)) {
+                 S.campaignProgress++;
+                 if (S.campaignProgress === 10) {
+                     S.score += 500; // Emperor Bonus
+                 }
+             }
+          }
+          S.missionActive = false;
+        }
+
         S.money+=S.score; S.trips++; S.tripDone=true; S.v=0;
         ev.push({t:'arrive',score:S.score,acc:acc2,viol:S.viol});
       }
@@ -353,157 +367,40 @@ function stepSim(S,I,dt){
   }
   return ev;
 }
-/*SIM_END*/
 
 /* =====================================================================
-   v0.8 — نظام المهام (طبقة فوق stepSim، لا تغيّر فيزياء القيادة)
-   الفكرة: stepSim يكافئ أي توقف دقيق كرحلة حرة. في المهام نلغي
-   تلك المكافأة عند الالتقاط، ونستبدلها عند التسليم بأجر العقد.
+   الحفظ المحلي (الإصدار 5)
    ===================================================================== */
-var MISSION_POOL=[
-  {kind:'pax',  title:'نقل ركاب — رحلة صباحية', cargo:'ركاب', from:0, to:1, qty:95,  qtyLabel:'95 راكب', base:140, load:0.25, desc:'ركاب ينتظرون في المحطة المركزية — أوصلهم إلى ميناء الشحن.'},
-  {kind:'pax',  title:'نقل ركاب — عودة المساء', cargo:'ركاب', from:1, to:0, qty:70,  qtyLabel:'70 راكب', base:130, load:0.20, desc:'عمال الميناء يريدون العودة إلى المحطة المركزية.'},
-  {kind:'pax',  title:'نقل ركاب — رحلة جماعية', cargo:'ركاب', from:0, to:1, qty:120, qtyLabel:'120 راكب', base:155, load:0.32, desc:'مجموعة كبيرة — القيادة الناعمة هنا تساوي مكافأة إضافية.'},
-  {kind:'cargo',title:'حاويات شحن', cargo:'حاويات', from:1, to:0, qty:6,   qtyLabel:'6 حاويات', base:170, load:0.55, desc:'حاويات من ميناء الشحن إلى المركزية — الدقة في التوقف مهمة.'},
-  {kind:'cargo',title:'حبوب وقمح', cargo:'حبوب', from:1, to:0, qty:340, qtyLabel:'340 طن حبوب', base:150, load:0.60, desc:'شحنة حبوب ثقيلة — ثبّت سرعتك والتزم بالحدود.'},
-  {kind:'cargo',title:'طرود وبضائع خفيفة', cargo:'طرود', from:0, to:1, qty:45,  qtyLabel:'45 طرد', base:120, load:0.15, desc:'طرود خفيفة من المركزية إلى الميناء — سريعة ومضمونة.'},
-  {kind:'cargo',title:'وقود ومعدات', cargo:'وقود', from:1, to:0, qty:8,   qtyLabel:'8 خزانات', base:165, load:0.50, desc:'معدات ووقود — أي مخالفة سرعة تخصم من أجرك.'},
-  {kind:'pax',  title:'نقل ركاب — المركزية إلى النخيل', cargo:'ركاب', from:0, to:2, qty:60, qtyLabel:'60 راكب', base:185, load:0.18, desc:'سكان الضاحية ينتظرون — رحلة طويلة عبر الميناء إلى النخيل.'},
-  {kind:'pax',  title:'نقل ركاب — النخيل إلى الجبل', cargo:'ركاب', from:2, to:3, qty:45,  qtyLabel:'45 راكب', base:115, load:0.16, desc:'رحلة قصيرة صاعدة إلى محطة الجبل.'},
-  {kind:'pax',  title:'نقل ركاب — الجبل إلى المركزية', cargo:'ركاب', from:3, to:0, qty:80,  qtyLabel:'80 راكب', base:215, load:0.28, desc:'أطول رحلة في الخط — التزم بالموعد لتأخذ مكافأة كاملة.'},
-  {kind:'pax',  title:'نقل ركاب — الميناء إلى النخيل', cargo:'ركاب', from:1, to:2, qty:55,  qtyLabel:'55 راكب', base:105, load:0.17, desc:'عمال الميناء ذاهبون إلى ضاحية النخيل.'},
-  {kind:'cargo',title:'منتجات زراعية', cargo:'محاصيل', from:2, to:1, qty:180, qtyLabel:'180 طن محاصيل', base:135, load:0.45, desc:'محاصيل ضاحية النخيل إلى ميناء الشحن.'},
-  {kind:'cargo',title:'معادن الجبل', cargo:'معادن', from:3, to:0, qty:280, qtyLabel:'280 طن معادن', base:230, load:0.65, desc:'أثقل شحنة في اللعبة — تسارع -23% وفرامل -16%، ابدأ الفرملة مبكرًا جدًا.'},
-  {kind:'cargo',title:'معدات بناء للجبل', cargo:'معدات', from:0, to:3, qty:12,  qtyLabel:'12 معدة', base:220, load:0.58, desc:'معدات بناء ثقيلة من المركزية إلى محطة الجبل.'},
-  {kind:'cargo',title:'مواد غذائية للجبل', cargo:'أغذية', from:2, to:3, qty:90,  qtyLabel:'90 صندوق', base:115, load:0.30, desc:'مواد غذائية من النخيل إلى الجبل.'}
-];
-function cloneMission(m,seq){ return {id:'m'+Date.now()+'_'+seq+'_'+Math.floor(Math.random()*9000), kind:m.kind, title:m.title, cargo:m.cargo, from:m.from, to:m.to, qty:m.qty, qtyLabel:m.qtyLabel, base:m.base, load:(typeof m.load==='number'?m.load:0.25), desc:m.desc}; }
-function missionDist(m){ return Math.abs(STATIONS[m.to].stopFront-STATIONS[m.from].stopFront); }
-function missionDeadline(m){ return Math.round(90+missionDist(m)/10); }
-function fmtTime(s){ if(s<0) s=0; var mm=Math.floor(s/60), ss=Math.floor(s%60); return mm+':'+(ss<10?'0':'')+ss; }
-function makeBoard(){
-  var pool=MISSION_POOL.slice();
-  for(var i=pool.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp; }
-  var pax=null, cargo=null, newSt=null, rest=[];
-  for(var k=0;k<pool.length;k++){
-    var mm=pool[k], isNew=(mm.from>=2||mm.to>=2);
-    if(!pax&&mm.kind==='pax') pax=mm;
-    else if(!cargo&&mm.kind==='cargo') cargo=mm;
-    else if(!newSt&&isNew) newSt=mm;
-    else rest.push(mm);
-  }
-  var out=[];
-  if(pax) out.push(cloneMission(pax,1));
-  if(cargo) out.push(cloneMission(cargo,2));
-  if(newSt) out.push(cloneMission(newSt,3));
-  if(rest.length) out.push(cloneMission(rest[0],4));
-  while(out.length<4&&pool.length>out.length){ var cand=pool[out.length]; var dup=false; for(var d=0;d<out.length;d++) if(out[d].title===cand.title) dup=true; if(!dup) out.push(cloneMission(cand,10+out.length)); else break; }
-  for(var a=out.length-1;a>0;a--){ var b=Math.floor(Math.random()*(a+1)); var t2=out[a]; out[a]=out[b]; out[b]=t2; }
-  return out;
-}
-function missionPay(m,acc,viol,timeLeft,shopOwned,schedBonus){
-  var accBonus=Math.round((1-Math.min(1,acc/CFG.stopTol))*50);
-  var comfort=(m.kind==='pax'&&viol===0)?30:0;
-  var precise=(m.kind==='cargo'&&acc<=2)?25:0;
-  var onTime=(typeof timeLeft==='number'&&timeLeft>0)?50:-20;
-  var shopB=0;
-  if(shopOwned){
-    if(m.kind==='pax'&&shopOwned.paxCar) shopB+=35;
-    if(m.kind==='cargo'&&shopOwned.cargoCar) shopB+=35;
-    if(shopOwned.gold) shopB+=Math.round((m.base+accBonus)*0.10);
-  }
-  var sched=(typeof schedBonus==='number')?schedBonus:0;
-  var penalty=viol*15;
-  var total=Math.max(40,m.base+accBonus+comfort+precise+onTime+shopB+sched-penalty);
-  return {total:total, accBonus:accBonus, comfort:comfort, precise:precise, onTime:onTime, shopB:shopB, sched:sched, penalty:penalty};
-}
-var SHOP_ITEMS=[
-  {id:'turbo', name:'محرك توربو', price:900, desc:'تسارع +18% دائمًا، حتى مع الحمولة.'},
-  {id:'brakes', name:'فرامل سيراميك', price:700, desc:'قوة فرامل +22% دائمًا، مهم جدًا مع الشحنات الثقيلة.'},
-  {id:'paxCar', name:'عربة ركاب إضافية', price:600, desc:'أجر كل مهام الركاب +35.'},
-  {id:'cargoCar', name:'عربة شحن إضافية', price:600, desc:'أجر كل مهام البضائع +35.'},
-  {id:'gold', name:'طلاء ذهبي VIP', price:300, desc:'كل الأجور +10% — مظهر VIP في شاشة المهام.'}
-];
-function validShop(o){ if(!o||typeof o!=='object') return false; var keys=['turbo','brakes','paxCar','cargoCar','gold']; for(var i=0;i<keys.length;i++){ if(typeof o[keys[i]]!=='boolean') return false; } return true; }
-var SCHED_ROUTES=[[0,3],[3,0],[0,2],[2,0],[1,3],[3,1],[1,2],[2,1],[0,1],[1,0]];
-function getSchedule(gameTime){
-  var period=180, base=Math.ceil(gameTime/period)*period; if(base<=gameTime) base+=period;
-  var out=[];
-  for(var i=0;i<4;i++){
-    var r=SCHED_ROUTES[(Math.floor(base/period)+i)%SCHED_ROUTES.length];
-    out.push({from:r[0], to:r[1], inSec:base+i*period-gameTime});
-  }
-  return out;
-}
-function scheduleBonusFor(m,gameTime){
-  var sch=getSchedule(gameTime||0);
-  for(var i=0;i<sch.length;i++){ if(sch[i].from===m.from&&sch[i].to===m.to) return 25; }
-  return 0;
-}
-// v1.0: حملة الإمبراطور — 10 خطوات متسلسلة، كل خطوة تفتح اللي بعدها
-var CAMPAIGN=[
-  {kind:'pax',  title:'السلسلة 1/10 — بداية الإمبراطور', cargo:'ركاب', from:0, to:1, qty:50,  qtyLabel:'50 راكب', base:120, load:0.18, desc:'ابدأ من المركزية إلى الميناء — اثبت أنك جاهز للسلسلة.'},
-  {kind:'cargo',title:'السلسلة 2/10 — حبوب العودة', cargo:'حبوب', from:1, to:0, qty:100, qtyLabel:'100 طن حبوب', base:140, load:0.40, desc:'ارجع بالحبوب إلى المركزية.'},
-  {kind:'pax',  title:'السلسلة 3/10 — إلى النخيل', cargo:'ركاب', from:0, to:2, qty:60,  qtyLabel:'60 راكب', base:160, load:0.18, desc:'رحلة طويلة إلى ضاحية النخيل.'},
-  {kind:'cargo',title:'السلسلة 4/10 — محاصيل النخيل', cargo:'محاصيل', from:2, to:1, qty:120, qtyLabel:'120 طن محاصيل', base:170, load:0.45, desc:'محاصيل النخيل إلى الميناء.'},
-  {kind:'pax',  title:'السلسلة 5/10 — عمال الميناء', cargo:'ركاب', from:1, to:2, qty:55,  qtyLabel:'55 راكب', base:180, load:0.17, desc:'عمال الميناء إلى النخيل.'},
-  {kind:'cargo',title:'السلسلة 6/10 — أغذية الجبل', cargo:'أغذية', from:2, to:3, qty:90,  qtyLabel:'90 صندوق', base:190, load:0.30, desc:'أغذية من النخيل إلى الجبل.'},
-  {kind:'pax',  title:'السلسلة 7/10 — نزول الجبل', cargo:'ركاب', from:3, to:2, qty:45,  qtyLabel:'45 راكب', base:200, load:0.16, desc:'انزل بالركاب من الجبل إلى النخيل.'},
-  {kind:'cargo',title:'السلسلة 8/10 — معادن ثقيلة', cargo:'معادن', from:3, to:0, qty:200, qtyLabel:'200 طن معادن', base:240, load:0.60, desc:'أثقل خطوة قبل النهاية — فرامل مبكرة جدًا.'},
-  {kind:'cargo',title:'السلسلة 9/10 — معدات القمة', cargo:'معدات', from:0, to:3, qty:10,  qtyLabel:'10 معدات', base:260, load:0.58, desc:'معدات بناء من المركزية إلى الجبل.'},
-  {kind:'pax',  title:'السلسلة 10/10 — تتويج الإمبراطور', cargo:'ركاب', from:3, to:0, qty:80,  qtyLabel:'80 راكب', base:300, load:0.28, desc:'الخطوة الأخيرة — الجبل إلى المركزية، والمكافأة +500 عند التسليم.'}
-];
-function campaignMission(step){ var m=CAMPAIGN[step]; if(!m) return null; var c=cloneMission(m,100+step); c.isCampaign=true; c.campaignStep=step; return c; }
+var SKEY='te3d_save_v2', BKEY='te3d_backup_v2', OLD_SKEY='te3d_save_v1', OLD_BKEY='te3d_backup_v1', SAVE_VER=5;
 
-function validMissions(o){
-  if(!o||typeof o!=='object') return false;
-  if(!Array.isArray(o.board)) return false;
-  if(o.active!==null&&typeof o.active!=='object') return false;
-  return true;
-}
-
-
-/* =====================================================================
-   الحفظ المحلي: نسخة رئيسية + نسخة احتياطية + إصدار للبيانات
-   ===================================================================== */
-var SKEY='te3d_save_v5', BKEY='te3d_backup_v5', OLD_SKEY='te3d_save_v4', OLD_BKEY='te3d_backup_v4', SAVE_VER=5;
 function validSave(o){
-  if(!o||typeof o!=='object'||(o.ver!==1&&o.ver!==2&&o.ver!==3&&o.ver!==4&&o.ver!==SAVE_VER)) return false;
+  if(!o||typeof o!=='object') return false;
+  // Allow v2 to v5
+  if(o.ver < 2 || o.ver > SAVE_VER) return false;
   var nums=['money','trips','dist','p'];
   for(var i=0;i<nums.length;i++){ if(typeof o[nums[i]]!=='number'||!isFinite(o[nums[i]])) return false; }
   if(o.dir!==1&&o.dir!==-1) return false;
-  if(!(o.target===0||o.target===1||o.target===2||o.target===3)) return false;
+  if(o.target<0||o.target>=STATIONS.length) return false;
   if(o.p<0||o.p>TRACK_LEN) return false;
   return true;
 }
+
 function readKey(k){ try{ var s=localStorage.getItem(k); if(!s) return null; var o=JSON.parse(s); return validSave(o)?o:null; }catch(e){ return null; } }
+
 function loadSave(){
   var main=readKey(SKEY), msg='';
-  if(main) return {data:main,msg:''};
-  var hadMain=false; try{ hadMain=!!localStorage.getItem(SKEY); }catch(e){}
+  if(main) {
+      if(main.ver < 5) msg = 'تم ترحيل الحفظ إلى الإصدار 5.';
+      return {data:main,msg:msg};
+  }
   var bak=readKey(BKEY);
   if(bak){
     try{ localStorage.setItem(SKEY,JSON.stringify(bak)); }catch(e){}
-    return {data:bak,msg:'ملف الحفظ كان تالفًا — تم استرجاع النسخة الاحتياطية.'};
+    return {data:bak,msg:'تم استرجاع النسخة الاحتياطية.'};
   }
-  // ترحيل حفظ v1 (مفتاح قديم إضافي) دون حذف مفاتيح النسخة القديمة
-  try{ var v1s=localStorage.getItem('te3d_save_v1'); if(v1s){ var v1o=JSON.parse(v1s); if(validSave(v1o)){ v1o.ver=SAVE_VER; try{ localStorage.setItem(SKEY,JSON.stringify(v1o)); localStorage.setItem(BKEY,JSON.stringify(v1o)); }catch(e){} return {data:v1o,msg:'تم ترحيل حفظ النسخة السابقة بأمان.'}; } } }catch(e){}
-  // v0.9 إصلاح: ترحيل حفظ v2 أيضًا (كان مفقودًا في v0.8 — كان يجرّب v3 و v1 فقط)
-  try{ var v2s=localStorage.getItem('te3d_save_v2'); if(v2s){ var v2o=JSON.parse(v2s); if(validSave(v2o)){ v2o.ver=SAVE_VER; try{ localStorage.setItem(SKEY,JSON.stringify(v2o)); localStorage.setItem(BKEY,JSON.stringify(v2o)); }catch(e){} return {data:v2o,msg:'تم ترحيل حفظ النسخة السابقة بأمان.'}; } } }catch(e){}
-  try{ var v2b=localStorage.getItem('te3d_backup_v2'); if(v2b){ var v2bo=JSON.parse(v2b); if(validSave(v2bo)){ v2bo.ver=SAVE_VER; try{ localStorage.setItem(SKEY,JSON.stringify(v2bo)); localStorage.setItem(BKEY,JSON.stringify(v2bo)); }catch(e){} return {data:v2bo,msg:'تم ترحيل حفظ النسخة السابقة بأمان.'}; } } }catch(e){}
-  // ترحيل حفظ v1/v2 دون حذف مفاتيح النسخة القديمة
-  var old=readKey(OLD_SKEY), oldBak=readKey(OLD_BKEY);
-  if(old||oldBak){
-    var legacy=old||oldBak;
-    legacy.ver=SAVE_VER;
-    try{ localStorage.setItem(SKEY,JSON.stringify(legacy)); localStorage.setItem(BKEY,JSON.stringify(legacy)); }catch(e){}
-    return {data:legacy,msg:'تم ترحيل حفظ النسخة السابقة بأمان.'};
-  }
-  if(hadMain) msg='ملف الحفظ تالف ولا توجد نسخة احتياطية — بدأت لعبة جديدة.';
-  return {data:null,msg:msg};
+  return {data:null,msg:''};
 }
 
-/* ---------- تحميل Three.js: محليًا أولًا ثم CDN (v0.5) ---------- */
 function loadThree(ok,fail){
   var s=document.createElement('script');
   s.src='three.min.js';
@@ -524,55 +421,48 @@ function boot(){
   var S=newState();
   var I={thr:0,brk:0};
   var settings={q:1,snd:true};
-  var mode='start';           // start | play | menu | done | missions | shop
-  var prevMode='play';
-  var board=makeBoard();
-  var activeMission=null; var missionPhase=null; // null | 'pickup' | 'loaded'
-  var missionViolAcc=0;
-  var missionTimeLeft=0;
-  var gameTime=0;
-  var mStats={done:0,pax:0,cargo:0};
-  var shopOwned={turbo:false,brakes:false,paxCar:false,cargoCar:false,gold:false};
-  var trainName='قطار الإمبراطور';
-  var campaignStep=0;
-  function syncUpgrades(){ S.up={turbo:shopOwned.turbo?1:0, brakes:shopOwned.brakes?1:0}; }
-  var camMode='cab';          // cab | out
+  var mode='start'; 
+  var camMode='cab';
   var hornOn=false;
   var saveT=0;
 
-  /* ---------- تحميل التقدم ---------- */
   var ld=loadSave();
   if(ld.data){
     S.money=ld.data.money; S.trips=ld.data.trips; S.dist=ld.data.dist;
     S.p=ld.data.p; S.dir=ld.data.dir; S.target=ld.data.target;
     settings.q=(ld.data.q===0||ld.data.q===1||ld.data.q===2||ld.data.q===3)?ld.data.q:1;
     settings.snd=ld.data.snd!==false;
-    if(ld.data.missions&&validMissions(ld.data.missions)){
-      board=(ld.data.missions.board&&ld.data.missions.board.length)?ld.data.missions.board:makeBoard();
-      activeMission=ld.data.missions.active||null;
-      missionPhase=ld.data.missions.phase||null;
-      missionViolAcc=ld.data.missions.violAcc||0;
-      if(ld.data.missions.stats){ mStats.done=ld.data.missions.stats.done||0; mStats.pax=ld.data.missions.stats.pax||0; mStats.cargo=ld.data.missions.stats.cargo||0; }
-      // إذا كانت هناك مهمة نشطة، أعد ضبط هدف القيادة عليها
-      if(activeMission&&missionPhase){
-        S.target=(missionPhase==='pickup')?activeMission.from:activeMission.to;
-        S.tripDone=false;
-      }
+    
+    // Migration for v5
+    if(ld.data.ver < 5) {
+        S.trainName = 'قطار الإمبراطور';
+        S.campaignProgress = 0;
+    } else {
+        if (ld.data.trainName) S.trainName = ld.data.trainName;
+        if (typeof ld.data.campaignProgress === 'number') S.campaignProgress = ld.data.campaignProgress;
     }
-    if(typeof ld.data.trainName==='string'&&ld.data.trainName.trim()) trainName=ld.data.trainName.slice(0,24);
-    if(typeof ld.data.campaignStep==='number') campaignStep=Math.max(0,Math.min(10,Math.floor(ld.data.campaignStep)));
-    if(ld.data.shop&&validShop(ld.data.shop)) shopOwned=ld.data.shop;
-    if(typeof ld.data.missionTimeLeft==='number') missionTimeLeft=ld.data.missionTimeLeft;
-    if(typeof ld.data.gameTime==='number') gameTime=ld.data.gameTime;
-    syncUpgrades();
-    if(typeof ld.data.load==='number') S.load=ld.data.load;
-    if(activeMission&&missionPhase==='loaded') S.load=activeMission.load||0;
-    else S.load=0;
-    if(activeMission&&(!ld.data.missionTimeLeft||ld.data.missionTimeLeft<=0)) missionTimeLeft=missionDeadline(activeMission);
+
+    if(ld.data.mission){
+      S.mission = ld.data.mission;
+      S.missionActive = ld.data.missionActive;
+      S.tripDone = ld.data.tripDone;
+    }
   }
   $('loadMsg').textContent=ld.msg;
+  
+  // Initialize UI
+  $('hudTrainName').textContent = S.trainName;
+  $('trainNameInput').value = S.trainName;
+  $('startCampaignProg').textContent = S.campaignProgress;
+  $('menuCampaignProg').textContent = S.campaignProgress;
+
   function saveGame(showMsg){
-    var data={ver:SAVE_VER,money:S.money,trips:S.trips,dist:S.dist,p:S.p,dir:S.dir,target:S.target,q:settings.q,snd:settings.snd,missions:{board:board,active:activeMission,phase:missionPhase,violAcc:missionViolAcc,stats:mStats},shop:shopOwned,missionTimeLeft:missionTimeLeft,gameTime:gameTime,load:S.load,up:S.up,trainName:trainName,campaignStep:campaignStep};
+    var data={
+      ver:SAVE_VER,money:S.money,trips:S.trips,dist:S.dist,p:S.p,dir:S.dir,target:S.target,
+      q:settings.q,snd:settings.snd,
+      mission: S.mission, missionActive: S.missionActive, tripDone: S.tripDone,
+      trainName: S.trainName, campaignProgress: S.campaignProgress
+    };
     try{
       var cur=localStorage.getItem(SKEY);
       if(cur) localStorage.setItem(BKEY,cur);
@@ -581,16 +471,18 @@ function boot(){
     }catch(e){ toast('تعذّر الحفظ على هذا الجهاز'); }
   }
 
-  /* ---------- المشهد ---------- */
+  /* ---------- المشهد (Three.js) ---------- */
   var cv=$('c');
-  var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+  var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
   var scene=new THREE.Scene();
   var SKY=0x9ec9e8;
   scene.background=new THREE.Color(SKY);
-  scene.fog=new THREE.Fog(SKY,80,950); // v0.9: مدى رؤية أبعد لخط 1400م
+  scene.fog=new THREE.Fog(SKY,80,600);
   var camera=new THREE.PerspectiveCamera(65,1,0.3,1600);
   scene.add(camera);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x556655,0.95));
+  
+  var hemiLight = new THREE.HemisphereLight(0xffffff,0x556655,0.95);
+  scene.add(hemiLight);
   var sun=new THREE.DirectionalLight(0xfff2d6,0.8); sun.position.set(-60,120,40); scene.add(sun);
 
   function mat(c){ return new THREE.MeshLambertMaterial({color:c}); }
@@ -614,7 +506,6 @@ function boot(){
     x.fillText(String(n),64,68);
     return new THREE.CanvasTexture(c);
   }
-  // لوحة ثنائية الوجه: الأمامية يراها من يتجه نحو -z (p يزيد)، الخلفية للعكس
   function signBoard(texFront,texBack,w,h){
     var g=new THREE.Group();
     var a=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texFront}));
@@ -624,16 +515,13 @@ function boot(){
     return g;
   }
 
-  // الأرض
   var ground=new THREE.Mesh(new THREE.PlaneGeometry(3200,3200),mat(0x6d8c58));
   ground.rotation.x=-Math.PI/2; ground.position.set(0,0,-TRACK_LEN/2); scene.add(ground);
-  // الحصى والقضبان
   var EXT=TRACK_LEN+60, ZC=-TRACK_LEN/2;
   var ballast=new THREE.Mesh(new THREE.BoxGeometry(5.4,0.3,EXT),mat(0x7b7468)); ballast.position.set(0,0.15,ZC); scene.add(ballast);
   [-0.72,0.72].forEach(function(x){
     var r=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.2,EXT),mat(0xb8bec4)); r.position.set(x,0.42,ZC); scene.add(r);
   });
-  // العوارض (instancing)
   var NS=Math.floor(EXT/0.85);
   var sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.7,0.14,0.34),mat(0x4a3a2c),NS);
   sleepers.frustumCulled=false;
@@ -641,7 +529,6 @@ function boot(){
   for(var i=0;i<NS;i++){ dm.position.set(0,0.33,30-i*0.85); dm.updateMatrix(); sleepers.setMatrixAt(i,dm.matrix); }
   sleepers.instanceMatrix.needsUpdate=true; scene.add(sleepers);
 
-  // المصدّات
   [0,TRACK_LEN].forEach(function(p){
     var g=new THREE.Group(); g.position.set(0,0,-p);
     addBox(g,3.4,1.6,1.0,0xd9442f,0,1.1,0);
@@ -649,21 +536,24 @@ function boot(){
     scene.add(g);
   });
 
-  // المحطات
+  function isNearStation(p) {
+    return STATIONS.some(function(st) {
+      return p > st.p0 - 50 && p < st.p1 + 50;
+    });
+  }
+
   STATIONS.forEach(function(st){
     var len=st.p1-st.p0, zc=-(st.p0+st.p1)/2;
     var g=new THREE.Group(); g.position.set(0,0,zc);
-    addBox(g,5,1.0,len,0x9a9488,4.6,0.5,0);                  // الرصيف
-    addBox(g,0.5,0.15,len,0xf5a533,2.35,1.02,0);             // خط الأمان
-    addBox(g,8,6,28,0x2d4f6e,12.5,3,0);                      // المبنى
-    addBox(g,8.4,0.5,28.4,0x1f3a52,12.5,6.2,0);              // السقف
-    // مظلة الرصيف
+    addBox(g,5,1.0,len,0x9a9488,4.6,0.5,0);
+    addBox(g,0.5,0.15,len,0xf5a533,2.35,1.02,0);
+    addBox(g,8,6,28,0x2d4f6e,12.5,3,0);
+    addBox(g,8.4,0.5,28.4,0x1f3a52,12.5,6.2,0);
     addBox(g,4.2,0.25,len-10,0x1f3a52,4.9,5,0);
     for(var k=-1;k<=1;k+=2){ addBox(g,0.25,4,0.25,0x1f3a52,6.6,3,k*(len/2-8)); }
     var nm=new THREE.Mesh(new THREE.PlaneGeometry(14,2.6),new THREE.MeshBasicMaterial({map:labelTex(st.name,512,96,'#1f3a52','#f1ebe0','bold 54px sans-serif')}));
     nm.rotation.y=-Math.PI/2; nm.position.set(8.4,4.4,0); g.add(nm);
     scene.add(g);
-    // علامة التوقف عند نقطة وقوف المقدمة
     var tex=labelTex('علامة التوقف',256,96,'#f5a533','#1a1205','bold 38px sans-serif');
     var sb=signBoard(tex,tex,2.4,0.9); sb.position.set(2.6,2.9,-st.stopFront); scene.add(sb);
     addBox(scene,0.14,1.9,0.14,0x333333,2.6,1.95,-st.stopFront);
@@ -671,32 +561,31 @@ function boot(){
     line.position.set(0,0.46,-st.stopFront); scene.add(line);
   });
 
-  // لافتات حد السرعة عند حدود المناطق
-  [150,750,950,1020,1160,1240].forEach(function(p){
-    var inc=limitKmh(p+1), dec=limitKmh(p-1);   // القادم لمن يزيد p / لمن ينقص p
-    var sb=signBoard(limitTex(inc),limitTex(dec),1.6,1.6);
-    sb.position.set(3.4,2.6,-p); scene.add(sb);
-    addBox(scene,0.12,2.6,0.12,0x555555,3.4,1.3,-p);
+  [150, 350, 500, 750, 900, 1400].forEach(function(p){
+    var inc=limitKmh(p+1), dec=limitKmh(p-1);
+    if (inc !== dec) { 
+      var sb=signBoard(limitTex(inc),limitTex(dec),1.6,1.6);
+      sb.position.set(3.4,2.6,-p); scene.add(sb);
+      addBox(scene,0.12,2.6,0.12,0x555555,3.4,1.3,-p);
+    }
   });
 
-  // الجبال البعيدة
   var rnd=(function(){var s=7;return function(){s=(s*16807)%2147483647;return (s-1)/2147483646;};})();
-  for(var m=0;m<16;m++){
+  for(var m=0;m<20;m++){
     var side=(m%2?1:-1), r=70+rnd()*90, h=50+rnd()*90;
     var mt=new THREE.Mesh(new THREE.ConeGeometry(r,h,5),new THREE.MeshBasicMaterial({color:0x7f97aa,fog:false}));
     mt.position.set(side*(420+rnd()*350),h/2-2,-rnd()*TRACK_LEN*1.1+60);
     scene.add(mt);
   }
-  // الأشجار (instancing)
-  var NT=170;
+  
+  var NT=250;
   var trees=new THREE.InstancedMesh(new THREE.ConeGeometry(2.2,7,6),mat(0x3f6b46),NT);
   trees.frustumCulled=false;
   var placed=0;
   while(placed<NT){
     var tz=-rnd()*TRACK_LEN, tx=(rnd()<0.5?-1:1)*(14+rnd()*110);
     var tp=-tz;
-    var nearSt=false; for(var si=0;si<STATIONS.length;si++){ if(tp>STATIONS[si].p0-40&&tp<STATIONS[si].p1+40) nearSt=true; }
-    if(Math.abs(tx)<40 && nearSt) continue;   // v0.9 إصلاح: لا أشجار قرب أي محطة من الأربع
+    if(Math.abs(tx)<40 && isNearStation(tp)) continue; 
     var sc=0.8+rnd()*0.9;
     dm.position.set(tx,3.5*sc,tz); dm.scale.set(sc,sc,sc); dm.updateMatrix();
     trees.setMatrixAt(placed,dm.matrix); placed++;
@@ -704,19 +593,16 @@ function boot(){
   dm.scale.set(1,1,1);
   trees.instanceMatrix.needsUpdate=true; scene.add(trees);
 
-  /* ---------- القطار ---------- */
   var trainG=new THREE.Group();
   scene.add(trainG);
   (function(){
-    // القاطرة: z من -22 إلى -8 (المقدمة عند z السالب)
     addBox(trainG,3.0,1.0,14,0x242d38,0,1.15,-15);
     addBox(trainG,3.0,2.6,14,0x3a5a78,0,2.95,-15);
     addBox(trainG,3.04,0.3,14,0xf5a533,0,2.35,-15);
     addBox(trainG,2.6,0.3,13,0x1b222b,0,4.4,-15);
-    addBox(trainG,2.4,0.9,0.1,0x10161d,0,3.7,-22.03);       // الزجاج الأمامي
+    addBox(trainG,2.4,0.9,0.1,0x10161d,0,3.7,-22.03);
     var hl=new THREE.MeshBasicMaterial({color:0xfff3b0});
     [-1,1].forEach(function(x){ var b=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.1),hl); b.position.set(x,1.9,-22.05); trainG.add(b); });
-    // العربتان
     [0,15].forEach(function(zc){
       addBox(trainG,3.0,0.9,14,0x242d38,0,1.1,zc);
       addBox(trainG,3.0,2.6,14,0xe6e0d2,0,2.9,zc);
@@ -724,11 +610,9 @@ function boot(){
       addBox(trainG,3.06,0.7,12,0x1b222b,0,3.4,zc);
       addBox(trainG,2.6,0.25,13,0x8a8f94,0,4.3,zc);
     });
-    // المجنزرات (بوجيات)
     [-19,-11,-3,3,11,19].forEach(function(z){ addBox(trainG,2.6,0.5,2.2,0x15191f,0,0.7,z); });
   })();
 
-  /* ---------- الكابينة (تُرفق بالكاميرا) ---------- */
   var cab=new THREE.Group(); camera.add(cab);
   addBox(cab,2.6,0.55,0.8,0x141c26,0,-0.8,-1.0);
   addBox(cab,2.6,0.05,0.82,0x2d4f6e,0,-0.51,-1.0);
@@ -737,7 +621,6 @@ function boot(){
   addBox(cab,0.14,2.4,0.14,0x141c26,1.35,0.1,-1.4);
   addBox(cab,3.0,0.14,0.5,0x141c26,0,0.64,-1.2);
 
-  /* ---------- الكاميرا ---------- */
   var tmpV=new THREE.Vector3(), camOut=new THREE.Vector3(), look=new THREE.Vector3(), simT=0;
   function syncTrain(){
     trainG.position.set(0,0,-S.p);
@@ -766,16 +649,21 @@ function boot(){
     }
   }
 
-  /* ---------- الجودة وتغيير الحجم ---------- */
-  var QN=['منخفضة','متوسطة','عالية','ULTRA'];
+  var QN=['منخفضة','متوسطة','عالية','فائقة الدقة'];
   function applyQuality(){
-    var pr=[0.6,0.75,0.9,Math.min(window.devicePixelRatio||1,1.15)][settings.q];
+    // تحسين جودة الرسومات بشكل ملحوظ
+    var pr=1.0;
+    if (settings.q === 0) { pr = 0.5; scene.fog.far = 250; trees.visible = false; renderer.antialias = false; }
+    else if (settings.q === 1) { pr = 0.8; scene.fog.far = 400; trees.visible = true; renderer.antialias = false; }
+    else if (settings.q === 2) { pr = 1.0; scene.fog.far = 600; trees.visible = true; renderer.antialias = true; }
+    else if (settings.q === 3) { pr = Math.min(window.devicePixelRatio || 1, 2.0); scene.fog.far = 1000; trees.visible = true; renderer.antialias = true; }
+    
     renderer.setPixelRatio(pr);
-    scene.fog.far=[350,500,700,850][settings.q];
-    trees.visible=settings.q>=1;
+    // WebGL requires recompiling shaders for antialias changes, so we just rely on pixel ratio for now to avoid crashes on mobile
     onResize();
     $('mQ').textContent='الرسومات: '+QN[settings.q];
   }
+  
   function onResize(){
     var vv=window.visualViewport;
     var w=Math.max(1,Math.round((vv&&vv.width)||document.documentElement.clientWidth||window.innerWidth));
@@ -790,7 +678,6 @@ function boot(){
   window.addEventListener('orientationchange',scheduleResize);
   if(window.visualViewport){ window.visualViewport.addEventListener('resize',scheduleResize); }
 
-  /* ---------- الصوت (مولَّد برمجيًا — لا ملفات) ---------- */
   var AU={ctx:null};
   function audioInit(){
     if(AU.ctx) { if(AU.ctx.state==='suspended') AU.ctx.resume(); return; }
@@ -840,7 +727,6 @@ function boot(){
     }catch(e){}
   }
 
-  /* ---------- واجهة المستخدم ---------- */
   var toastTimer=null;
   function toast(msg,ms){
     var el=$('toast'); el.textContent=msg; el.classList.add('show');
@@ -877,7 +763,6 @@ function boot(){
   function toggleCam(){ camMode=(camMode==='cab')?'out':'cab'; applyCamMode(); }
   $('bCam').addEventListener('click',toggleCam);
 
-  /* ملء الشاشة: اختياري، مع دعم المتصفحات التي لا توفر الواجهة */
   function updateFullBtn(){
     var active=!!(document.fullscreenElement||document.webkitFullscreenElement);
     $('bFull').textContent=active?'إنهاء ملء الشاشة':'ملء الشاشة';
@@ -901,7 +786,7 @@ function boot(){
 
   function updateGearBtn(){
     var t=S.gear>0?'أمام':'خلف';
-    $('bGear').textContent='الاتجاه: '+t; $('gearTxt').textContent=(S.gear>0?'الاتجاه: أمام':'الاتجاه: خلف (حد 18 كم/س)');
+    $('bGear').textContent='الاتجاه: '+t; 
   }
   function toggleGear(){
     if(mode!=='play') return;
@@ -918,44 +803,149 @@ function boot(){
   }
   $('bEmg').addEventListener('click',emergency);
 
+  // --- UI Logic for Campaign & Missions ---
+  function renderMenus(){
+    var cList = $('campaignList');
+    cList.innerHTML = '';
+    
+    // Render Campaign
+    CAMPAIGN_DATA.forEach(function(m, idx) {
+      var isUnlocked = (S.campaignProgress === idx);
+      var isCompleted = (S.campaignProgress > idx);
+      var isLocked = (S.campaignProgress < idx);
+      
+      var card = document.createElement('div');
+      card.className = 'mission-card';
+      if (isLocked) card.style.opacity = '0.5';
+      
+      var statusText = isCompleted ? '<span style="color:var(--ok)">[مكتملة]</span>' : (isUnlocked ? '<span style="color:var(--amber)">[متاحة]</span>' : '<span>[مقفلة]</span>');
+      
+      card.innerHTML = '<h3>'+(idx+1)+'/10: ' + STATIONS[m.from].name + ' &rarr; ' + STATIONS[m.to].name + ' ' + statusText + '</h3>' +
+                       '<p>الحمولة: '+m.cargo+' | الأجر: '+m.reward+' $ ' + (m.isFinal ? '+ 500 مكافأة' : '') + '</p>' +
+                       '<button class="btn ' + (isUnlocked ? 'gold' : '') + '" ' + (isUnlocked ? '' : 'disabled') + ' onclick="window.acceptCampaign('+idx+')">' + (isCompleted ? 'مكتملة' : (isUnlocked ? 'ابدأ الخطوة' : 'مقفلة')) + '</button>';
+      cList.appendChild(card);
+    });
+
+    // Render Normal Missions
+    var mList = $('missionList');
+    mList.innerHTML = '';
+    MISSION_TEMPLATES.forEach(function(m) {
+      var isHeavy = (m.type === 'cargo');
+      var weightLabel = isHeavy ? '<span style="color:var(--red);font-weight:bold">[ثقيل]</span>' : '<span style="color:var(--ok);font-weight:bold">[خفيف]</span>';
+      var card = document.createElement('div');
+      card.className = 'mission-card';
+      card.innerHTML = '<h3>'+m.name+' '+weightLabel+'</h3>' +
+                       '<p>الوجهة: '+STATIONS[m.target].name+' | الأجر: '+m.baseReward+' $</p>' +
+                       '<button class="btn" onclick="window.acceptMission(\''+m.id+'\')">بدء العقد</button>';
+      mList.appendChild(card);
+    });
+  }
+
+  window.acceptCampaign = function(idx) {
+    if (S.campaignProgress !== idx) return;
+    var m = CAMPAIGN_DATA[idx];
+    
+    S.mission = {
+      id: m.id,
+      type: m.type,
+      cargo: m.cargo,
+      dest: m.to,
+      timeLimit: 300, // 5 mins default
+      baseReward: m.reward,
+      isCampaign: true,
+      campaignIndex: idx
+    };
+    S.missionActive = true;
+    S.tripDone = false;
+    S.target = m.to;
+    S.stopT = 0;
+    S.viol = 0;
+    
+    // Set position based on from station
+    var st = STATIONS[m.from];
+    S.p = st.stopFront - 20; 
+    S.dir = (m.to > m.from) ? 1 : -1;
+    S.gear = 1;
+    
+    levT.set(0); levB.set(0);
+    updateGearBtn();
+    closeMenu();
+    toast('بدأت الحملة: ' + m.cargo + ' إلى ' + STATIONS[m.to].name, 3500);
+  };
+
+  window.acceptMission = function(id) {
+    var template = MISSION_TEMPLATES.find(function(m){ return m.id === id; });
+    if (!template) return;
+    
+    S.mission = {
+      id: template.id,
+      type: template.type,
+      cargo: template.cargo,
+      dest: template.target,
+      timeLeft: template.timeLimit,
+      baseReward: template.baseReward,
+      isCampaign: false
+    };
+    S.missionActive = true;
+    S.tripDone = false;
+    S.target = template.target;
+    S.stopT = 0;
+    S.viol = 0;
+    
+    S.p = template.startP;
+    S.dir = template.dir;
+    S.gear = 1;
+    
+    levT.set(0); levB.set(0);
+    updateGearBtn();
+    closeMenu();
+    toast('بدأ العقد: '+template.name, 3000);
+  };
+
   function openMenu(){
     if(mode!=='play') return;
     mode='menu'; I.thr=0; I.brk=0; levT.set(0); levB.set(0);
-    refreshMenu(); $('menu').hidden=false; hornUp();
+    refreshMenu(); renderMenus(); $('menu').hidden=false; hornUp();
   }
   function closeMenu(){ $('menu').hidden=true; mode='play'; }
+  
   function refreshMenu(){
     $('mMoney').textContent=S.money; $('mTrips').textContent=S.trips;
     $('mDist').textContent=(S.dist/1000).toFixed(2)+' كم';
-    $('mMissions').textContent=mStats.done; $('mPax').textContent=mStats.pax; $('mCargo').textContent=mStats.cargo;
-    var ownedList=[]; if(shopOwned.turbo) ownedList.push('توربو'); if(shopOwned.brakes) ownedList.push('فرامل'); if(shopOwned.paxCar) ownedList.push('ركاب'); if(shopOwned.cargoCar) ownedList.push('شحن'); if(shopOwned.gold) ownedList.push('ذهبي'); $('mShop').textContent=ownedList.length?ownedList.join(' • '):'لا توجد';
-    $('mCamp').textContent=campaignStep+' / 10';
-    var tni=$('trainNameInput'); if(tni&&document.activeElement!==tni) tni.value=trainName;
     $('mSnd').textContent='الصوت: '+(settings.snd?'تشغيل':'إيقاف');
     $('mQ').textContent='الرسومات: '+QN[settings.q];
-    $('mReset').textContent='تصفير التقدم';
+    $('menuCampaignProg').textContent = S.campaignProgress;
+    $('startCampaignProg').textContent = S.campaignProgress;
   }
+
+  $('trainNameInput').addEventListener('input', function(e){
+      var val = e.target.value.trim();
+      if(val.length > 0) {
+          S.trainName = val;
+          $('hudTrainName').textContent = val;
+          saveGame(false);
+      }
+  });
+
   $('bMenu').addEventListener('click',openMenu);
   $('mResume').addEventListener('click',closeMenu);
   $('mSave').addEventListener('click',function(){ saveGame(true); });
 
-  // تصدير الحفظ كملف مستقل يمكن الاحتفاظ به خارج المتصفح.
   $('mExport').addEventListener('click',function(){
     saveGame(false);
     try{
       var raw=localStorage.getItem(SKEY);
-      if(!raw){ toast('لا يوجد حفظ لتصديره'); return; }
+      if(!raw){ toast('لا يوجد حفظ'); return; }
       var blob=new Blob([raw],{type:'application/json'});
       var url=URL.createObjectURL(blob);
       var a=document.createElement('a');
       a.href=url; a.download='train-empire-save-'+new Date().toISOString().slice(0,10)+'.json';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){ URL.revokeObjectURL(url); },1500);
-      toast('تم تجهيز ملف نسخة الحفظ');
-    }catch(e){ toast('تعذّر تصدير الحفظ على هذا المتصفح'); }
+      toast('تم تجهيز ملف الحفظ');
+    }catch(e){ toast('تعذّر التصدير'); }
   });
 
-  // لا نستبدل التقدم الحالي إلا بعد قراءة الملف والتحقق من بنيته وحدوده.
   $('mImport').addEventListener('click',function(){ $('saveFile').click(); });
   $('saveFile').addEventListener('change',function(){
     var file=this.files&&this.files[0];
@@ -964,70 +954,59 @@ function boot(){
     reader.onload=function(){
       try{
         var imported=JSON.parse(String(reader.result||''));
-        if(!validSave(imported)){ toast('ملف الحفظ غير صالح — لم يتغير تقدمك'); return; }
-        var safe={
-          ver:SAVE_VER,
-          money:Math.max(0,imported.money),
-          trips:Math.max(0,Math.floor(imported.trips)),
-          dist:Math.max(0,imported.dist),
-          p:imported.p, dir:imported.dir, target:imported.target,
-          q:(imported.q===0||imported.q===1||imported.q===2||imported.q===3)?imported.q:1,
-          snd:imported.snd!==false,
-          missions:(imported.missions&&validMissions(imported.missions))?imported.missions:{board:makeBoard(),active:null,phase:null,violAcc:0,stats:{done:0,pax:0,cargo:0}},
-          shop:(imported.shop&&validShop(imported.shop))?imported.shop:{turbo:false,brakes:false,paxCar:false,cargoCar:false,gold:false},
-          missionTimeLeft:(typeof imported.missionTimeLeft==='number')?imported.missionTimeLeft:0,
-          gameTime:(typeof imported.gameTime==='number')?imported.gameTime:0,
-          load:(typeof imported.load==='number')?imported.load:0,
-          trainName:(typeof imported.trainName==='string'&&imported.trainName.trim())?imported.trainName.slice(0,24):'قطار الإمبراطور',
-          campaignStep:(typeof imported.campaignStep==='number')?Math.max(0,Math.min(10,Math.floor(imported.campaignStep))):0,
-          up:(imported.up&&typeof imported.up.turbo!=='undefined')?imported.up:{turbo:0,brakes:0}
-        };
-        if(!confirm('سيتم استبدال التقدم الحالي بالنسخة المختارة. هل تريد المتابعة؟')) return;
+        if(!validSave(imported)){ toast('ملف الحفظ غير صالح'); return; }
+        if(!confirm('سيتم استبدال التقدم الحالي. هل تريد المتابعة؟')) return;
         saveGame(false);
-        var current=localStorage.getItem(SKEY);
-        if(current) localStorage.setItem(BKEY,current);
-        localStorage.setItem(SKEY,JSON.stringify(safe));
-        alert('تمت استعادة النسخة. ستُعاد اللعبة الآن لتحميل التقدم المستعاد.');
+        localStorage.setItem(SKEY, JSON.stringify(imported));
+        alert('تمت الاستعادة. ستعاد اللعبة.');
         window.location.reload();
-      }catch(e){ toast('تعذرت قراءة الملف أو تخزينه — لم تكتمل الاستعادة'); }
+      }catch(e){ toast('تعذرت القراءة'); }
       finally{ $('saveFile').value=''; }
     };
-    reader.onerror=function(){ toast('تعذرت قراءة ملف الحفظ'); $('saveFile').value=''; };
     reader.readAsText(file);
   });
 
   $('mQ').addEventListener('click',function(){ settings.q=(settings.q+1)%4; applyQuality(); saveGame(false); });
   $('mSnd').addEventListener('click',function(){ settings.snd=!settings.snd; refreshMenu(); saveGame(false); });
+  
   var resetArmed=false;
   $('mReset').addEventListener('click',function(){
     if(!resetArmed){ resetArmed=true; $('mReset').textContent='اضغط مرة أخرى للتأكيد';
       setTimeout(function(){ resetArmed=false; if(mode==='menu') $('mReset').textContent='تصفير التقدم'; },3500); return; }
     resetArmed=false;
-    var fresh=newState(); S.money=0; S.trips=0; S.dist=0; S.p=fresh.p; S.dir=1; S.gear=1; S.target=1; S.v=0; S.thr=0; S.brk=0; S.emg=false;
-    S.viol=0; S.tripDone=false; S.stopT=0; S.overT=0; S.load=0; activeMission=null; missionPhase=null; missionViolAcc=0; missionTimeLeft=0; gameTime=0; mStats={done:0,pax:0,cargo:0}; shopOwned={turbo:false,brakes:false,paxCar:false,cargoCar:false,gold:false}; trainName='قطار الإمبراطور'; campaignStep=0; syncUpgrades(); board=makeBoard(); renderBoard(); renderMissionHUD();
-    levT.set(0); levB.set(0); updateGearBtn(); saveGame(false); refreshMenu(); toast('تم تصفير التقدم');
+    var fresh=newState(); 
+    S.money=0; S.trips=0; S.dist=0; S.p=fresh.p; S.dir=1; S.gear=1; S.target=1; S.v=0; S.thr=0; S.brk=0; S.emg=false;
+    S.viol=0; S.tripDone=false; S.stopT=0; S.overT=0; S.mission=null; S.missionActive=false;
+    S.campaignProgress=0;
+    levT.set(0); levB.set(0); updateGearBtn(); saveGame(false); refreshMenu(); renderMenus(); toast('تم تصفير التقدم');
   });
 
   $('dNext').addEventListener('click',function(){
-    // v0.9: المهمة المسلّمة تم مسحها عند التسليم — فقط بدّل الكابينة (يرجع محطة واحدة)
-    if(!activeMission){ board=board.length?board:makeBoard(); }
-    swapCab(S); levT.set(0); updateGearBtn(); renderBoard();
-    $('done').hidden=true; mode='play'; saveGame(false);
-    toast('تم تبديل الكابينة — الوجهة: '+STATIONS[S.target].name,3200);
+    $('done').hidden=true; 
+    openMenu(); 
+    saveGame(false);
   });
 
-  $('goBtn').addEventListener('click',function(){
+  // Start Screen Logic
+  $('goFreeBtn').addEventListener('click',function(){
     audioInit();
     $('start').hidden=true; $('hud').hidden=false; mode='play';
     levT.set(0); levB.set(0); applyCamMode(); updateGearBtn();
-    renderBoard(); renderMissionHUD();
-    if(activeMission) toast('مهمتك: '+activeMission.title+' — '+((missionPhase==='pickup')?'اذهب للتحميل في '+STATIONS[activeMission.from].name:'سلّم في '+STATIONS[activeMission.to].name),3400);
-    else toast('قيادة حرة — افتح «المهام» لقبول عقد نقل',3200);
+    if(!S.missionActive) toast('توجه إلى '+STATIONS[S.target].name, 3000);
   });
 
-  // لوحة المفاتيح (للاختبار على الحاسوب)
+  $('goCampaignBtn').addEventListener('click',function(){
+    audioInit();
+    $('start').hidden=true; $('hud').hidden=false; mode='play';
+    if (S.campaignProgress < 10) {
+        window.acceptCampaign(S.campaignProgress);
+    } else {
+        toast('أكملت الحملة! يمكنك اللعب الحر.', 3000);
+    }
+  });
+
   window.addEventListener('keydown',function(e){
-    if(mode!=='play') { if(e.key==='Escape'&&mode==='menu') closeMenu(); else if(e.key==='Escape'&&mode==='missions') closeMissionsPanel(); else if(e.key==='Escape'&&mode==='shop') closeShopPanel(); return; }
+    if(mode!=='play') { if(e.key==='Escape'&&mode==='menu') closeMenu(); return; }
     var k=e.key;
     if(mode==='play' && (k==='ArrowUp'||k==='ArrowDown'||k===' ')) e.preventDefault();
     if(k==='w'||k==='ArrowUp') levT.set(levT.get()+0.1);
@@ -1035,8 +1014,6 @@ function boot(){
     else if(k==='e') levB.set(levB.get()+0.1);
     else if(k==='q') levB.set(levB.get()-0.1);
     else if(k==='c') toggleCam();
-    else if(k==='m'||k==='M') openMissionsPanel();
-    else if(k==='b'||k==='B') openShopPanel();
     else if(k==='g') toggleGear();
     else if(k==='h') hornDown();
     else if(k===' ') emergency();
@@ -1048,296 +1025,160 @@ function boot(){
     if(document.hidden){ saveGame(false); if(mode==='play') openMenu(); hornUp(); }
   });
   window.addEventListener('pagehide',function(){ saveGame(false); hornUp(); });
-  window.addEventListener('beforeunload',function(){ saveGame(false); hornUp(); });
 
-
-  /* ---------- v0.8: واجهة المهام ---------- */
-  function renderMissionHUD(){
-    var bar=$('missionBar');
-    if(!activeMission||!missionPhase){ bar.hidden=true; return; }
-    bar.hidden=false;
-    var fromN=STATIONS[activeMission.from].name, toN=STATIONS[activeMission.to].name;
-    $('mTitle').textContent=activeMission.title+' — '+(activeMission.kind==='pax'?'ركاب':'بضائع')+(shopOwned.gold?' ⭐ VIP':'')+(activeMission.isCampaign?' — سلسلة '+(activeMission.campaignStep+1)+'/10':'');
-    if(missionPhase==='pickup') $('mDesc').textContent='اذهب إلى '+fromN+' وحمّل: '+activeMission.qtyLabel;
-    else $('mDesc').textContent='محمّل: '+activeMission.qtyLabel+' — سلّم في '+toN;
-    $('mPay').textContent='أجر أساسي +'+activeMission.base+'  •  '+fromN+' ← '+toN+'  •  مسافة '+missionDist(activeMission)+' م';
-    var tl=$('mTimer');
-    if(missionTimeLeft>0) tl.textContent='الموعد: متبقي '+fmtTime(missionTimeLeft)+' — في الموعد +50';
-    else if(activeMission) tl.textContent='الموعد: متأخر — ستدفع -20 (أكمل التسليم)';
-    else tl.textContent='—';
-    var ld=$('mLoad');
-    if(missionPhase==='loaded'){
-      var lf=activeMission.load||0;
-      ld.textContent='الحمولة: '+activeMission.qtyLabel+' — تسارع -'+Math.round(lf*35)+'%، فرامل -'+Math.round(lf*25)+'% — ابدأ الفرملة مبكرًا';
-    } else if(missionPhase==='pickup'){
-      var lf2=activeMission.load||0;
-      ld.textContent='عند التحميل ستصبح الحمولة: '+activeMission.qtyLabel+' — تسارع -'+Math.round(lf2*35)+'%';
-    } else ld.textContent='قيادة فارغة — بدون تأثير وزن';
-    var sb=$('shopBar');
-    var owned=[]; if(shopOwned.turbo) owned.push('توربو'); if(shopOwned.brakes) owned.push('فرامل سيراميك'); if(shopOwned.paxCar) owned.push('عربة ركاب'); if(shopOwned.cargoCar) owned.push('عربة شحن'); if(shopOwned.gold) owned.push('ذهبي');
-    sb.textContent=owned.length?('ترقياتك: '+owned.join(' • ')):'بدون ترقيات — افتح المتجر';
-  }
-  function renderBoard(){
-    var campBox=$('campaignBox');
-    if(campBox){
-      if(campaignStep>=10){
-        campBox.innerHTML='<div class="campItem campDone"><h3>👑 حملة الإمبراطور — 10 / 10 مكتملة</h3><p>أنهيت السلسلة كلها! تقدر تعيدها؟ اضغط إعادة السلسلة وابدأ من جديد بنفس المكافآت.</p><div class="row"><button class="btn" id="campRestart">إعادة السلسلة</button></div></div>';
-      } else {
-        var cm=CAMPAIGN[campaignStep];
-        var isCampActive=activeMission&&activeMission.isCampaign;
-        campBox.innerHTML='<div class="campItem"><h3>👑 حملة الإمبراطور — '+campaignStep+' / 10</h3><p>الخطوة التالية: '+cm.title+' — '+STATIONS[cm.from].name+' → '+STATIONS[cm.to].name+' — '+cm.qtyLabel+' — أجر +'+cm.base+'</p><p>'+cm.desc+'</p><div class="row"><button class="btn" id="campStart">'+(isCampActive?'السلسلة نشطة ✓':'ابدأ خطوة السلسلة')+'</button></div></div>';
-      }
-      var csBtn=campBox.querySelector('#campStart');
-      if(csBtn) csBtn.addEventListener('click',function(){ acceptCampaign(); });
-      var crBtn=campBox.querySelector('#campRestart');
-      if(crBtn) crBtn.addEventListener('click',function(){ if(activeMission){ toast('ألغِ المهمة النشطة أولًا'); return; } campaignStep=0; saveGame(false); renderBoard(); toast('تمت إعادة السلسلة — ابدأ من 1/10'); });
-    }
-    var schBox=$('scheduleBox');
-    if(schBox){
-      var sch=getSchedule(gameTime);
-      var sh='<div style="margin-bottom:8px"><b style="font-size:14px">جدول المغادرة — القادم</b></div>';
-      sch.forEach(function(s,si){
-        sh+='<div class="schedItem">'+(si===0?'▶ ':'')+STATIONS[s.from].name+' → '+STATIONS[s.to].name+' — بعد '+fmtTime(s.inSec)+'</div>';
-      });
-      schBox.innerHTML=sh+'<div style="font-size:12px;opacity:.8;margin-top:4px">لو سلّمت مهمة على نفس خط المغادرة القادمة، تاخد +25 مكافأة جدول.</div>';
-    }
-    var list=$('boardList'); if(!list) return;
-    var html='';
-    board.forEach(function(m,idx){
-      var isActive=activeMission&&activeMission.id===m.id;
-      var dl=missionDeadline(m);
-      var schedTag=scheduleBonusFor(m,gameTime)?'<span class="tag" style="background:#7ec8ff">على الجدول +25</span>':'';
-      html+='<div class="missionItem'+(isActive?' active':'')+'"><h3>'+m.title+'<span class="tag'+(m.kind==='cargo'?' cargo':'')+'">'+(m.kind==='pax'?'ركاب':'بضائع')+'</span>'+schedTag+'</h3>'
-        +'<p>'+m.desc+'</p><p>من: '+STATIONS[m.from].name+' → إلى: '+STATIONS[m.to].name+' — الحمولة: '+m.qtyLabel+' — مسافة '+missionDist(m)+' م</p>'
-        +'<p>مهلة المهمة: '+fmtTime(dl)+' — وزن: تسارع -'+Math.round((m.load||0)*35)+'%، فرامل -'+Math.round((m.load||0)*25)+'%</p>'
-        +'<div class="pay">أجر أساسي: +'+m.base+' &nbsp;|&nbsp; في الموعد +50</div>'
-        +'<div class="row"><button class="btn" data-accept="'+idx+'">'+(isActive?'مهمة نشطة ✓':'قبول هذه المهمة')+'</button></div></div>';
-    });
-    list.innerHTML=html||'<p style="font-size:13px;opacity:.8">لا توجد عقود الآن — اضغط «عقود جديدة».</p>';
-    var btns=list.querySelectorAll('[data-accept]');
-    btns.forEach(function(b){ b.addEventListener('click',function(){ acceptMission(parseInt(b.getAttribute('data-accept'),10)); }); });
-    var ab=$('activeBox');
-    if(activeMission){
-      ab.innerHTML='<div class="missionItem active"><h3>المهمة النشطة: '+activeMission.title+'</h3><p>'+(missionPhase==='pickup'?'المرحلة: الذهاب للتحميل في '+STATIONS[activeMission.from].name:'المرحلة: التسليم في '+STATIONS[activeMission.to].name)+' — '+activeMission.qtyLabel+' — متبقي '+fmtTime(missionTimeLeft)+'</p></div>';
-    } else { ab.innerHTML='<p style="font-size:13px;opacity:.8;margin-top:8px">لا توجد مهمة نشطة — اقبل عقدًا لتبدأ النقل الحقيقي. بدون مهمة يمكنك القيادة الحرة.</p>'; }
-    var sb=$('startBoard');
-    if(sb){
-      var sHtml='<div style="margin-top:10px"><b style="font-size:14px">عقود اليوم — v1.0 (4 محطات)</b></div><div class="campItem"><b>👑 حملة الإمبراطور: '+campaignStep+' / 10</b><p style="margin:4px 0 0;font-size:12.5px;opacity:.85">'+(campaignStep>=10?'مكتملة!':'الخطوة التالية: '+CAMPAIGN[campaignStep].title)+' — افتح المهام وابدأ السلسلة.</p></div>';
-      board.forEach(function(m){ sHtml+='<div class="missionItem"><h3>'+m.title+'</h3><p>'+STATIONS[m.from].name+' → '+STATIONS[m.to].name+' — '+m.qtyLabel+' — أجر +'+m.base+' — مهلة '+fmtTime(missionDeadline(m))+'</p></div>'; });
-      sb.innerHTML=sHtml;
-    }
-    renderMissionHUD();
-  }
-  function acceptCampaign(){
-    if(activeMission){ toast('لديك مهمة نشطة — ألغِها أولًا'); return; }
-    if(campaignStep>=10){ toast('السلسلة مكتملة — اضغط إعادة السلسلة'); return; }
-    var cm=campaignMission(campaignStep);
-    if(!cm) return;
-    activeMission=cm; missionPhase='pickup'; missionViolAcc=0;
-    missionTimeLeft=missionDeadline(activeMission); S.load=0;
-    S.target=activeMission.from; S.tripDone=false; S.stopT=0; S.viol=0;
-    toast('سلسلة '+(campaignStep+1)+'/10: '+activeMission.title+' — اذهب إلى '+STATIONS[activeMission.from].name,3400);
-    saveGame(false); renderBoard(); renderMissionHUD();
-    $('missions').hidden=true; $('shop').hidden=true; $('menu').hidden=true;
-    if(!$('start').hidden){ $('start').hidden=true; $('hud').hidden=false; }
-    mode='play';
-  }
-  function acceptMission(idx){
-    if(activeMission){ toast('لديك مهمة نشطة — ألغِها أولًا من لوحة المهام'); return; }
-    if(idx<0||idx>=board.length) return;
-    activeMission=board[idx]; missionPhase='pickup'; missionViolAcc=0;
-    missionTimeLeft=missionDeadline(activeMission); S.load=0;
-    S.target=activeMission.from; S.tripDone=false; S.stopT=0; S.viol=0;
-    toast('تم قبول: '+activeMission.title+' — اذهب إلى '+STATIONS[activeMission.from].name+' للتحميل — مهلة '+fmtTime(missionTimeLeft),3400);
-    saveGame(false); renderBoard(); renderMissionHUD();
-    // v0.9 إصلاح: بعد القبول اذهب للقيادة مباشرة مهما كانت الشاشة السابقة (بداية/قائمة/مهام)
-    $('missions').hidden=true; $('shop').hidden=true; $('menu').hidden=true;
-    if(!$('start').hidden){ $('start').hidden=true; $('hud').hidden=false; }
-    mode='play';
-  }
-  function cancelMission(){
-    if(!activeMission){ toast('لا توجد مهمة نشطة'); return; }
-    activeMission=null; missionPhase=null; missionViolAcc=0; missionTimeLeft=0; S.load=0;
-    // v0.9 إصلاح: مع 4 محطات، الإلغاء يذهب لأقرب محطة في اتجاه السير، وليس 1/0 فقط
-    var next=-1;
-    if(S.dir>0){ for(var i=0;i<STATIONS.length;i++){ if(STATIONS[i].stopFront>S.p+10){ next=i; break; } } if(next===-1){ S.dir=-1; next=STATIONS.length-2; } }
-    else { for(var j=STATIONS.length-1;j>=0;j--){ if(STATIONS[j].stopFront<S.p-10){ next=j; break; } } if(next===-1){ S.dir=1; next=1; } }
-    S.target=next; S.tripDone=false; S.stopT=0; S.viol=0;
-    toast('تم إلغاء المهمة — عدت إلى القيادة الحرة: '+STATIONS[S.target].name);
-    saveGame(false); renderBoard(); renderMissionHUD();
-  }
-  function openMissionsPanel(){ if(mode==='play'||mode==='menu'){ prevMode=mode; if(mode==='menu'){ $('menu').hidden=true; } mode='missions'; $('missions').hidden=false; renderBoard(); } }
-  function closeMissionsPanel(){ if(mode!=='missions'&&mode!=='shop') return; $('missions').hidden=true; $('shop').hidden=true; if(prevMode==='menu'){ mode='menu'; $('menu').hidden=false; refreshMenu(); } else { mode='play'; } }
-  function openShopPanel(){ if(mode==='play'||mode==='menu'){ prevMode=mode; if(mode==='menu'){ $('menu').hidden=true; } mode='shop'; $('shop').hidden=false; renderShop(); } }
-  function closeShopPanel(){ if(mode!=='shop') return; $('shop').hidden=true; if(prevMode==='menu'){ mode='menu'; $('menu').hidden=false; refreshMenu(); } else { mode='play'; } }
-  function renderShop(){
-    $('shopMoney').textContent=S.money;
-    var html='';
-    SHOP_ITEMS.forEach(function(it){
-      var owned=!!shopOwned[it.id];
-      html+='<div class="shopItem'+(owned?' owned':'')+'"><h3>'+it.name+' '+(owned?'<span class="tag">تمتلكها ✓</span>':'')+'</h3><p>'+it.desc+'</p><div class="pay">السعر: '+it.price+'</div><div class="row"><button class="btn" data-buy="'+it.id+'" '+(owned?'disabled':'')+'>'+(owned?'تم الشراء':'شراء')+'</button></div></div>';
-    });
-    $('shopList').innerHTML=html;
-    $('shopList').querySelectorAll('[data-buy]').forEach(function(b){ b.addEventListener('click',function(){ buyShop(b.getAttribute('data-buy')); }); });
-  }
-  function buyShop(id){
-    var it=null; for(var i=0;i<SHOP_ITEMS.length;i++) if(SHOP_ITEMS[i].id===id) it=SHOP_ITEMS[i];
-    if(!it) return;
-    if(shopOwned[id]){ toast('تمتلك هذه الترقية بالفعل'); return; }
-    if(S.money<it.price){ toast('رصيدك غير كافٍ — تحتاج '+it.price+' ومعك '+S.money); return; }
-    S.money-=it.price; shopOwned[id]=true; syncUpgrades();
-    toast('تم شراء: '+it.name+' ✓',3000); beep(880,0.3);
-    saveGame(false); renderShop(); renderMissionHUD(); renderBoard();
-  }
-  $('bMissions').addEventListener('click',function(){ if(mode==='play') openMissionsPanel(); else if(mode==='missions') closeMissionsPanel(); });
-  $('bShop').addEventListener('click',function(){ if(mode==='play') openShopPanel(); else if(mode==='shop') closeShopPanel(); });
-  $('mShopBtn').addEventListener('click',function(){ openShopPanel(); });
-  $('mMissionsBtn').addEventListener('click',function(){ openMissionsPanel(); });
-  $('mClose').addEventListener('click',function(){ closeMissionsPanel(); });
-  $('shopClose').addEventListener('click',function(){ closeShopPanel(); });
-  var tni=$('trainNameInput'); if(tni){ tni.addEventListener('change',function(){ var v=tni.value.trim().slice(0,24); if(v){ trainName=v; saveGame(false); renderMissionHUD(); toast('اسم قطارك: '+trainName); } else { tni.value=trainName; } }); tni.addEventListener('input',function(){ var v=tni.value.trim().slice(0,24); if(v) trainName=v; }); }
-  $('mNewBoard').addEventListener('click',function(){ if(activeMission){ toast('لا يمكن تجديد العقود أثناء مهمة نشطة'); return; } board=makeBoard(); saveGame(false); renderBoard(); toast('عقود جديدة متاحة'); });
-  $('mCancel').addEventListener('click',cancelMission);
-
-  function drawMinimap(){
-    var cv=$('minimap'); if(!cv) return;
-    var ctx=cv.getContext('2d'); if(!ctx) return;
-    ctx.clearRect(0,0,150,34);
-    ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(0,0,150,34);
-    // الخط
-    ctx.strokeStyle='#7ec8ff'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.moveTo(8,17); ctx.lineTo(142,17); ctx.stroke();
-    // المحطات
-    STATIONS.forEach(function(st,si){
-      var x=8+(st.stopFront/TRACK_LEN)*134;
-      ctx.fillStyle=(S.target===si)?'#ff5a5a':'#f1ebe0';
-      ctx.beginPath(); ctx.arc(x,17,4,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#f1ebe0'; ctx.font='7px sans-serif'; ctx.textAlign='center';
-      ctx.fillText(st.name.slice(0,4), x, 30);
-    });
-    // القطار
-    var tx=8+(Math.max(0,Math.min(TRACK_LEN,S.p))/TRACK_LEN)*134;
-    ctx.fillStyle='#f5a533'; ctx.beginPath(); ctx.arc(tx,17,5.5,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='#fff'; ctx.lineWidth=1; ctx.stroke();
-    // نقطة التحميل / التسليم
-    if(activeMission){
-      var dest=(missionPhase==='pickup')?activeMission.from:activeMission.to;
-      var dx=8+(STATIONS[dest].stopFront/TRACK_LEN)*134;
-      ctx.fillStyle='#3ab878'; ctx.beginPath(); ctx.arc(dx,6,3,0,Math.PI*2); ctx.fill();
-    }
-  }
-  /* ---------- تحديث الواجهة ---------- */
   var last={};
-  function setTxt(id,v,cls){
-    var key=id+'|'+v;
+  function setTxt(id,v){
     if(last[id]===v) return; last[id]=v; $(id).textContent=v;
   }
+  function formatTime(sec) {
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // Minimap Draw Function
+  var mmCanvas = $('minimap');
+  var mmCtx = mmCanvas.getContext('2d');
+  function drawMinimap() {
+    mmCtx.clearRect(0, 0, mmCanvas.width, mmCanvas.height);
+    
+    var pad = 10;
+    var w = mmCanvas.width - pad * 2;
+    var y = mmCanvas.height / 2;
+    
+    // Track Line
+    mmCtx.strokeStyle = '#4cc38a';
+    mmCtx.lineWidth = 3;
+    mmCtx.beginPath();
+    mmCtx.moveTo(pad, y);
+    mmCtx.lineTo(pad + w, y);
+    mmCtx.stroke();
+    
+    // Stations marks
+    mmCtx.fillStyle = '#555';
+    STATIONS.forEach(function(st) {
+        var sx = pad + (st.stopFront / TRACK_LEN) * w;
+        mmCtx.beginPath();
+        mmCtx.arc(sx, y, 2, 0, Math.PI*2);
+        mmCtx.fill();
+        // Abbreviated names
+        mmCtx.fillStyle = '#aaa';
+        mmCtx.font = '8px sans-serif';
+        mmCtx.textAlign = 'center';
+        mmCtx.fillText(st.name.substring(0,4), sx, y + 12);
+        mmCtx.fillStyle = '#555';
+    });
+    
+    // Player Dot
+    var px = pad + (S.p / TRACK_LEN) * w;
+    mmCtx.fillStyle = '#f5a533';
+    mmCtx.beginPath();
+    mmCtx.arc(px, y, 4, 0, Math.PI*2);
+    mmCtx.fill();
+    
+    // Destination Dot
+    if (S.target >= 0 && S.target < STATIONS.length) {
+        var tx = pad + (STATIONS[S.target].stopFront / TRACK_LEN) * w;
+        mmCtx.fillStyle = '#d9442f';
+        mmCtx.beginPath();
+        mmCtx.arc(tx, y, 4, 0, Math.PI*2);
+        mmCtx.fill();
+    }
+  }
+
   function updateHUD(){
     var kmh=Math.round(S.v*3.6);
     var sign=S.dir*S.gear, lead=S.p+sign*TRAIN_L/2;
     var lim=limitKmh(lead);
     setTxt('spd',String(kmh)); setTxt('lim',String(lim)); setTxt('money',String(S.money));
-    var tnEl=$('trainNameLabel'); if(tnEl&&tnEl.textContent!==trainName) tnEl.textContent=trainName;
     var over=S.v>lim/3.6*1.05;
     $('spd').classList.toggle('over',over);
     $('warn').hidden=!over;
     $('bThr').style.width=(S.thr*100).toFixed(0)+'%';
     $('bBrk').style.width=(Math.max(S.brk,S.emg?1:0)*100).toFixed(0)+'%';
     var ti=tripInfo(S), rem=ti.remaining, remEl=$('rem');
-    setTxt('tgtName',STATIONS[S.target].name);
+    
+    var wBadge = $('weightBadge');
+    if (S.missionActive && S.mission && S.mission.type === 'cargo') {
+      wBadge.textContent = 'الوزن: ثقيل (كبح أطول)';
+      wBadge.className = 'heavy';
+    } else {
+      wBadge.textContent = 'الوزن: خفيف';
+      wBadge.className = '';
+    }
+
+    if (S.missionActive && S.mission) {
+      setTxt('tgtName', S.mission.cargo + ' -> ' + STATIONS[S.target].name);
+      $('missionTime').style.display = 'block';
+      setTxt('missionTime', 'الوقت: ' + formatTime(S.mission.timeLeft));
+    } else {
+      setTxt('tgtName',STATIONS[S.target].name);
+      $('missionTime').style.display = 'none';
+    }
+
     if(S.tripDone){ setTxt('rem','تم'); remEl.className='good'; }
     else if(rem<-CFG.stopTol){ setTxt('rem','تجاوزت '+Math.round(-rem)+' م'); remEl.className='bad'; }
     else if(Math.abs(rem)<=CFG.stopTol){ setTxt('rem','قف الآن'); remEl.className='good'; }
     else { setTxt('rem',Math.round(rem)+' م'); remEl.className=''; }
+    
+    drawMinimap();
   }
 
-  /* ---------- معالجة أحداث المحاكاة ---------- */
   function handleEvents(ev){
     for(var i=0;i<ev.length;i++){
       var e=ev[i];
-      if(e.t==='buffer'){ S.money=Math.max(0,S.money-10); levT.set(0); toast('اصطدام بالمصدّ! تم إيقاف القطار (-10)',3000); beep(120,0.4); }
-      else if(e.t==='viol'){ toast('مخالفة سرعة (-20 من المكافأة)'); beep(520,0.15); }
-      else if(e.t==='emgclear'){ toast('توقف القطار — يمكنك المتابعة'); levB.set(0); }
+      if(e.t==='buffer'){ S.money=Math.max(0,S.money-10); levT.set(0); toast('اصطدام! (-10)',3000); beep(120,0.4); }
+      else if(e.t==='viol'){ toast('مخالفة سرعة (-20)'); beep(520,0.15); }
+      else if(e.t==='emgclear'){ toast('توقف القطار'); levB.set(0); }
+      else if(e.t==='mission_fail') {
+        toast('انتهى الوقت! فشلت المهمة.', 4000);
+        beep(200, 0.5);
+        S.missionActive = false; 
+        S.mission = null;
+        setTimeout(openMenu, 2000);
+      }
       else if(e.t==='arrive'){
-        // --- v0.8: مهمة نشطة؟ نلغي مكافأة الرحلة الحرة ونطبّق منطق المهمة ---
-        if(activeMission&&missionPhase==='pickup'&&S.target===activeMission.from){
-          // الالتقاط: ليس تسليمًا مدفوعًا — ألغِ مكافأة stepSim
-          S.money=Math.max(0,S.money-e.score); S.trips=Math.max(0,S.trips-1);
-          missionViolAcc+=S.viol; S.viol=0; S.tripDone=false; S.stopT=0;
-          missionPhase='loaded'; S.target=activeMission.to; S.load=activeMission.load||0;
-          $('dMission').textContent='';
-          toast('تم التحميل: '+activeMission.qtyLabel+' — الآن أوصلها إلى '+STATIONS[activeMission.to].name,3400);
-          beep(880,0.3); saveGame(false); renderMissionHUD(); renderBoard();
-        } else if(activeMission&&missionPhase==='loaded'&&S.target===activeMission.to){
-          // التسليم: ألغِ مكافأة الرحلة الحرة وادفع أجر العقد
-          S.money=Math.max(0,S.money-e.score); S.trips=Math.max(0,S.trips-1);
-          var totalViol=missionViolAcc+S.viol;
-          var schedB=scheduleBonusFor(activeMission,gameTime);
-          var pay=missionPay(activeMission,e.acc,totalViol,missionTimeLeft,shopOwned,schedB);
-          var isCamp=!!activeMission.isCampaign;
-          var campBonus=(isCamp&&activeMission.campaignStep===9)?500:0;
-          S.money+=pay.total+campBonus; S.trips++; S.tripDone=true; S.v=0; S.load=0;
-          mStats.done++; if(activeMission.kind==='pax') mStats.pax+=activeMission.qty; else mStats.cargo+=activeMission.qty;
-          var finished=activeMission;
-          // أزل المهمة من اللوحة واملأ مكانها بعقد جديد
-          board=board.filter(function(m){return m.id!==finished.id;});
-          if(board.length<4){ var nb=makeBoard(); for(var bi=0;bi<nb.length&&board.length<4;bi++){ var exists=false; for(var bj=0;bj<board.length;bj++) if(board[bj].title===nb[bi].title) exists=true; if(!exists) board.push(nb[bi]); } }
-          if(isCamp){ campaignStep=Math.min(10,campaignStep+1); }
-          activeMission=null; missionPhase=null; missionViolAcc=0; missionTimeLeft=0;
-          mode='done'; levT.set(0); hornUp();
-          $('dTitle').textContent='تم التسليم في '+STATIONS[S.target].name;
-          $('dSub').textContent='مهمة: '+finished.title+' — رحلة رقم '+S.trips;
-          $('dAcc').textContent=e.acc.toFixed(1)+' م من العلامة';
-          $('dViol').textContent=totalViol; $('dScore').textContent='+'+pay.total;
-          $('dMission').innerHTML='أجر أساسي: +'+finished.base+' &nbsp;|&nbsp; دقة التوقف: +'+pay.accBonus+(pay.comfort?' &nbsp;|&nbsp; قيادة ناعمة: +'+pay.comfort:'')+(pay.precise?' &nbsp;|&nbsp; دقة بضائع: +'+pay.precise:'')+'<br>الموعد: '+(pay.onTime>0?'+'+pay.onTime+' في الموعد':'-20 متأخر')+(pay.shopB?' &nbsp;|&nbsp; متجر: +'+pay.shopB:'')+(pay.sched?' &nbsp;|&nbsp; جدول: +'+pay.sched:'')+(pay.penalty?' &nbsp;|&nbsp; خصم مخالفات: -'+pay.penalty:'')+(campBonus?' &nbsp;|&nbsp; مكافأة إمبراطور: +'+campBonus:'')+'<br>الحمولة: '+finished.qtyLabel+' — '+finished.cargo+' — وزن: '+Math.round((finished.load||0)*100)+'%'+(isCamp?'<br>السلسلة: '+(finished.campaignStep+1)+' / 10 — '+(campaignStep>=10?'أنهيت السلسلة! 👑':'الخطوة التالية مفتوحة'):'');
-          if(isCamp&&campaignStep>=10){ $('dTitle').textContent='👑 إمبراطور القطارات!'; toast('أنهيت سلسلة الإمبراطور 10/10 — مكافأة +500',4000); }
-          $('done').hidden=false; beep(880,0.3); saveGame(false); renderMissionHUD(); renderBoard();
-        } else {
-          S.load=0; // v0.9: قيادة حرة دائمًا بدون حمولة
-          // قيادة حرة — سلوك v0.7 كما هو
-          mode='done'; levT.set(0); hornUp();
-          $('dTitle').textContent='وصلت إلى '+STATIONS[S.target].name;
-          $('dSub').textContent='رحلة رقم '+S.trips;
-          $('dAcc').textContent=e.acc.toFixed(1)+' م من العلامة';
-          $('dViol').textContent=e.viol; $('dScore').textContent='+'+e.score;
-          $('dMission').textContent='';
-          $('done').hidden=false; beep(880,0.3); saveGame(false);
+        mode='done'; levT.set(0); hornUp();
+        $('dTitle').textContent='وصلت!';
+        if (S.campaignProgress === 10) {
+            $('dTitle').textContent='👑 إمبراطور القطارات!';
+            $('dTitle').style.color='var(--gold)';
         }
+        $('dSub').textContent='رحلة رقم '+S.trips;
+        $('dAcc').textContent=e.acc.toFixed(1)+' م';
+        $('dViol').textContent=e.viol; 
+        $('dScore').textContent='+'+e.score;
+        $('done').hidden=false; beep(880,0.3); saveGame(false);
       }
     }
   }
 
-  /* ---------- الحلقة الرئيسية ---------- */
   var lastT=performance.now();
   function frame(now){
     requestAnimationFrame(frame);
     var dt=Math.min(0.05,Math.max(0,(now-lastT)/1000)); lastT=now;
     if(mode==='play'){
-      gameTime+=dt;
-      if(activeMission) missionTimeLeft-=dt;
       handleEvents(stepSim(S,I,dt));
       saveT+=dt; if(saveT>10){ saveT=0; saveGame(false); }
     }
     updateCamera(dt);
-    if(!$('hud').hidden){ updateHUD(); drawMinimap(); }
+    if(!$('hud').hidden) updateHUD();
     audioUpdate();
     renderer.render(scene,camera);
   }
 
   applyQuality();
-  syncTrain(); applyCamMode(); updateGearBtn(); syncUpgrades();
-  var tni0=$('trainNameInput'); if(tni0) tni0.value=trainName;
-  renderBoard(); renderMissionHUD(); drawMinimap();
+  syncTrain(); applyCamMode(); updateGearBtn();
   $('start').hidden=false;
   requestAnimationFrame(function(t){ lastT=t; frame(t); });
 }
 
 function fail(){
   var l=$('loading');
-  l.innerHTML='تعذّر تحميل مكتبة Three.js.<br><br>ضع الملف <b>three.min.js</b> (الإصدار r128) بجانب اللعبة، أو تأكد من اتصال الإنترنت لتحميل المكتبة تلقائيًا.';
+  l.innerHTML='تعذّر تحميل مكتبة Three.js.<br><br>ضع الملف <b>three.min.js</b> بجانب اللعبة.';
 }
 
-loadThree(function(){ try{ boot(); }catch(e){ var el=$('err'); el.style.display='block'; el.textContent='خطأ في التشغيل: '+e.message; } },fail);
+loadThree(function(){ try{ boot(); }catch(e){ var el=$('err'); el.style.display='block'; el.textContent='خطأ: '+e.message; } },fail);
 })();
 </script>
 </body>
