@@ -1,1 +1,869 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1722">
+<meta name="description" content="لعبة محاكاة قيادة قطارات ثلاثية الأبعاد باللغة العربية. قد القطار والتزم بالسرعة وأوقفه بدقة.">
+<meta name="application-name" content="Train Empire 3D">
+<title>إمبراطورية القطارات 3D - v0.7</title>
+<!--
+  إمبراطورية القطارات 3D — النسخة 0.7 (حماية الحفظ والنسخ الاحتياطي)
+  ملف واحد كامل. يحتاج مكتبة three.min.js (r128):
+  v0.7: إضافة تصدير واستيراد ملف الحفظ مع التحقق منه قبل الاستعادة، دون تغيير نواة المحاكاة.
+  - الاحتفاظ بتحسينات v0.6 وملء الشاشة ودعم لوحة المفاتيح.
+  - تصدير الحفظ إلى JSON واستيراده بعد التحقق مع الاحتفاظ بنسخة احتياطية سابقة.
+  - حفظ آمن عند إخفاء الصفحة أو مغادرتها.
+  - الاحتفاظ بمفاتيح الحفظ القديمة والتوافق مع التقدم السابق.
+  - للعمل دون إنترنت: ضع ملف three.min.js بجانب هذا الملف (يُحمَّل محليًا أولًا).
+  - وإلا يُحمَّل من cdnjs عند توفر الإنترنت.
+-->
+<style>
+:root{--coal:#0d1722;--steel:#1f3a52;--steel2:#2d4f6e;--amber:#f5a533;--warm:#f1ebe0;--red:#d9442f;--ok:#4cc38a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--coal);color:var(--warm);font-family:system-ui,"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none}
+#hud[hidden]{display:none}
+.card{background:rgba(13,23,34,.74);border:1px solid rgba(245,165,51,.6);border-radius:10px;padding:5px 9px;pointer-events:none}
+.card small{display:block;font-size:11px;opacity:.8}
+#top{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;gap:6px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#spd{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#spd.over{color:var(--red)}
+.mini{display:flex;align-items:center;gap:5px;font-size:10px;margin-top:3px}
+.mini span{width:36px}
+.bar{display:block;flex:1;min-width:60px;height:6px;border-radius:3px;background:rgba(241,235,224,.18);overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--ok)}
+.bar b.red{background:var(--red)}
+.limit{width:46px;height:46px;border-radius:50%;border:5px solid var(--red);background:#fff;color:#111;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;margin:0 auto 2px}
+#rem{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+#rem.bad{color:var(--red)}
+#rem.good{color:var(--ok)}
+#money{font-size:20px;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
+#warn{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 96px);transform:translateX(-50%);background:var(--red);color:#fff;font-weight:800;padding:5px 14px;border-radius:8px;pointer-events:none;font-size:14px}
+#warn[hidden]{display:none}
+#toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:rgba(13,23,34,.88);border:2px solid var(--amber);border-radius:12px;padding:8px 16px;font-size:15px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+.lever{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:88px;height:min(46vh,240px);display:flex;flex-direction:column;align-items:center;pointer-events:auto;touch-action:none}
+.lever .lbl{font-size:13px;font-weight:800;margin-bottom:6px;text-shadow:0 1px 3px #000}
+.lever .val{font-size:12px;margin-top:5px;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+.trk{position:relative;flex:1;width:28px;border-radius:14px;background:rgba(13,23,34,.8);border:2px solid var(--amber)}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:11px;background:var(--ok);opacity:.85}
+#levB .fill{background:var(--red)}
+.knob{position:absolute;left:-14px;right:-14px;bottom:0;height:34px;margin-bottom:-17px;border-radius:10px;background:var(--warm);border:3px solid var(--amber);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#btns{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:104px;right:104px;display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:flex-end;pointer-events:none}
+.btn{pointer-events:auto;min-width:68px;height:46px;padding:0 12px;border-radius:12px;background:rgba(31,58,82,.92);border:2px solid var(--amber);color:var(--warm);font-size:14px;font-weight:700;font-family:inherit}
+.btn:active,.btn.on{background:var(--amber);color:#1a1205}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:700px) and (orientation:portrait){
+  #spd{font-size:30px}
+  .card{padding:4px 6px}
+  #btns{left:76px;right:76px;gap:5px}
+  .btn{min-width:58px;height:42px;padding:0 8px;font-size:12px}
+  .lever{width:66px;height:min(40vh,200px)}
+}
+.btn.red{border-color:var(--red);background:rgba(120,30,20,.92)}
+.btn.red:active,.btn.red.on{background:var(--red);color:#fff}
+.btn.big{height:54px;font-size:18px;width:100%;margin-top:8px}
+.panel{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(7,12,18,.84);z-index:10;padding:10px}
+.panel[hidden]{display:none}
+.box{max-width:560px;width:100%;max-height:100%;overflow:auto;background:#122233;border:2px solid var(--amber);border-radius:16px;padding:16px 18px}
+.box,.box *{touch-action:pan-y}
+.box h1{margin:0 0 2px;font-size:24px}
+.box .sub{margin:0 0 10px;opacity:.75;font-size:13px}
+.box ol{margin:0 0 6px;padding:0 20px 0 0;line-height:1.7;font-size:14px}
+.box .hint{font-size:12px;opacity:.7;margin-top:6px}
+.row{display:flex;gap:8px;margin-top:8px}
+.row .btn{flex:1}
+.stat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(241,235,224,.12);font-size:14px}
+#loadMsg{font-size:12px;color:var(--amber);margin-top:8px;min-height:16px}
+#err{position:fixed;left:6px;right:6px;bottom:6px;z-index:30;background:#5b1409;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;direction:ltr;text-align:left;display:none;touch-action:pan-y}
+#loading{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;z-index:20;background:var(--coal);font-size:18px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
 
+<div id="hud" hidden>
+  <div id="top">
+    <div class="card" style="min-width:150px">
+      <div><span id="spd">0</span> <small style="display:inline">كم/س</small></div>
+      <div class="mini"><span>القدرة</span><i class="bar"><b id="bThr"></b></i></div>
+      <div class="mini"><span>الفرامل</span><i class="bar"><b id="bBrk" class="red"></b></i></div>
+    </div>
+    <div class="card" style="text-align:center"><div class="limit" id="lim">90</div><small>حد السرعة</small></div>
+    <div class="card" style="text-align:center;flex:1;max-width:190px"><small id="tgtName">—</small><div id="rem">—</div><small id="gearTxt">أمام</small></div>
+    <div class="card" style="text-align:center"><small>الرصيد</small><div id="money">0</div></div>
+  </div>
+  <div id="warn" hidden>تجاوز حد السرعة!</div>
+  <div id="toast"></div>
+
+  <div class="lever" id="levB" style="left:8px">
+    <div class="lbl">الفرامل</div>
+    <div class="trk"><div class="fill"></div><div class="knob"></div></div>
+    <div class="val">0%</div>
+  </div>
+  <div class="lever" id="levT" style="right:8px">
+    <div class="lbl">القدرة</div>
+    <div class="trk"><div class="fill"></div><div class="knob"></div></div>
+    <div class="val">0%</div>
+  </div>
+
+  <div id="btns">
+    <button class="btn" id="bHorn">صفارة</button>
+    <button class="btn" id="bCam">الكاميرا: كابينة</button>
+    <button class="btn" id="bGear">الاتجاه: أمام</button>
+    <button class="btn red" id="bEmg">طوارئ</button>
+    <button class="btn" id="bFull">ملء الشاشة</button>
+    <button class="btn" id="bMenu">قائمة</button>
+  </div>
+</div>
+
+<div class="panel" id="start" hidden>
+  <div class="box">
+    <h1>إمبراطورية القطارات 3D</h1>
+    <p class="sub">الإصدار 0.6 — تحسينات محافظة على النسخة الأصلية</p>
+    <ol>
+      <li>ارفع ذراع «القدرة» (يمين) ليتحرك القطار.</li>
+      <li>أنزل القدرة ثم ارفع ذراع «الفرامل» (يسار) للتوقف. الفرامل تعمل تدريجيًا فابدأ مبكرًا.</li>
+      <li>التزم بحد السرعة؛ التجاوز المستمر يخصم من المكافأة.</li>
+      <li>أوقف مقدمة القطار عند لوحة «علامة التوقف» بدقة ±6 متر لتكمل الرحلة.</li>
+      <li>للرجوع للخلف: أوقف القطار تمامًا ثم اضغط «الاتجاه».</li>
+    </ol>
+    <div class="hint">يفضّل تدوير الهاتف أفقيًا. الحفظ تلقائي على الجهاز ولا يحتاج إنترنت.</div>
+    <button class="btn big" id="goBtn">ابدأ القيادة</button>
+    <div id="loadMsg"></div>
+  </div>
+</div>
+
+<div class="panel" id="menu" hidden>
+  <div class="box">
+    <h1>القائمة</h1>
+    <p class="sub">اللعبة متوقفة مؤقتًا</p>
+    <div class="stat"><span>الرصيد</span><b id="mMoney">0</b></div>
+    <div class="stat"><span>الرحلات المكتملة</span><b id="mTrips">0</b></div>
+    <div class="stat"><span>المسافة المقطوعة</span><b id="mDist">0</b></div>
+    <div class="row"><button class="btn" id="mQ">الرسومات: متوسطة</button><button class="btn" id="mSnd">الصوت: تشغيل</button></div>
+    <div class="row"><button class="btn" id="mSave">حفظ الآن</button><button class="btn red" id="mReset">تصفير التقدم</button></div>
+    <div class="row"><button class="btn" id="mExport">تصدير نسخة الحفظ</button><button class="btn" id="mImport">استعادة نسخة</button></div>
+    <input id="saveFile" type="file" accept=".json,application/json" hidden>
+    <button class="btn big" id="mResume">استمرار</button>
+  </div>
+</div>
+
+<div class="panel" id="done" hidden>
+  <div class="box">
+    <h1 id="dTitle">وصلت!</h1>
+    <p class="sub" id="dSub"></p>
+    <div class="stat"><span>دقة التوقف</span><b id="dAcc">—</b></div>
+    <div class="stat"><span>مخالفات السرعة</span><b id="dViol">0</b></div>
+    <div class="stat"><span>المكافأة</span><b id="dScore" style="color:var(--amber)">0</b></div>
+    <button class="btn big" id="dNext">متابعة (تبديل الكابينة)</button>
+  </div>
+</div>
+
+<div id="loading">جارٍ تحميل اللعبة...</div>
+<div id="err"></div>
+
+<script>
+(function(){
+'use strict';
+
+function $(id){return document.getElementById(id);}
+function clamp(x,a,b){return x<a?a:(x>b?b:x);}
+
+/* ---------- عرض الأخطاء على الشاشة (للتشخيص على الهاتف) ---------- */
+window.addEventListener('error',function(e){
+  var el=$('err'); el.style.display='block';
+  el.textContent='خطأ: '+(e.message||'غير معروف')+' @ '+(e.lineno||'?')+':'+(e.colno||'?');
+});
+
+/*SIM_START*/
+/* =====================================================================
+   نواة المحاكاة (منطق بحت بدون رسوم) — قابلة للاختبار منفصلة
+   الوحدات: متر، ثانية. p = موضع منتصف القطار على المسار (0..TRACK_LEN)
+   ===================================================================== */
+var TRACK_LEN=900, TRAIN_L=44, BUF=4;
+var STATIONS=[
+  {name:'المحطة المركزية', p0:30,  p1:110, stopFront:40},
+  {name:'ميناء الشحن',     p0:790, p1:870, stopFront:860}
+];
+var CFG={
+  vmaxF:32, vmaxR:5, aMax:0.9, brakeSvc:1.1, brakeEmg:1.8,
+  drag0:0.012, drag2:0.00005,
+  thrRate:1.2, brkApply:0.9, brkRel:1.6,
+  stopV:0.3, stopTol:6, stopHold:1.2
+};
+function limitKmh(p){ return (p<150||p>750)?40:90; }
+
+function newState(){
+  return {v:0,p:78,dir:1,gear:1,thr:0,brk:0,emg:false,target:1,
+          stopT:0,overT:0,viol:0,tripDone:false,score:0,
+          dist:0,money:0,trips:0};
+}
+function tripInfo(S){
+  var f=S.p+S.dir*TRAIN_L/2;
+  return {front:f, remaining:(STATIONS[S.target].stopFront-f)*S.dir};
+}
+function swapCab(S){
+  S.dir=-S.dir; S.target=1-S.target; S.gear=1;
+  S.viol=0; S.tripDone=false; S.stopT=0; S.overT=0;
+}
+function stepSim(S,I,dt){
+  var ev=[];
+  var thrT=I.thr, brkT=I.brk;
+  if(S.emg){ thrT=0; brkT=1; }
+  if(brkT>0.05) thrT=0;                       // قطع القدرة عند الفرملة
+  S.thr+=clamp(thrT-S.thr,-CFG.thrRate*2*dt,CFG.thrRate*dt);
+  S.brk+=clamp(brkT-S.brk,-CFG.brkRel*dt,CFG.brkApply*dt);
+
+  var vmax=S.gear>0?CFG.vmaxF:CFG.vmaxR;
+  var acc=S.thr*CFG.aMax*Math.max(0,1-S.v/vmax);
+  var dec=S.emg?CFG.brakeEmg:CFG.brakeSvc*S.brk;
+  var drag=S.v>0.01?(CFG.drag0+CFG.drag2*S.v*S.v):0;
+  S.v=Math.max(0,S.v+(acc-dec-drag)*dt);
+
+  var sign=S.dir*S.gear;
+  S.p+=sign*S.v*dt;
+  S.dist+=S.v*dt;
+
+  // المصدّات في نهايتي الخط
+  var lead=S.p+sign*TRAIN_L/2;
+  if(lead<=BUF||lead>=TRACK_LEN-BUF){
+    var hit=S.v;
+    S.p=(lead<=BUF?BUF:TRACK_LEN-BUF)-sign*TRAIN_L/2;
+    S.v=0; S.thr=0;
+    if(hit>0.3) ev.push({t:'buffer',v:hit});
+  }
+
+  // رفع الطوارئ عند التوقف التام
+  if(S.emg && S.v===0){ S.emg=false; ev.push({t:'emgclear'}); }
+
+  // مخالفة السرعة
+  var lim=limitKmh(S.p+sign*TRAIN_L/2)/3.6;
+  if(S.v>lim*1.05){
+    S.overT+=dt;
+    if(S.overT>=3){ S.overT=0; S.viol++; ev.push({t:'viol'}); }
+  } else { S.overT=Math.max(0,S.overT-dt); }
+
+  // إتمام الرحلة
+  if(!S.tripDone){
+    var ti=tripInfo(S);
+    if(S.v<CFG.stopV && Math.abs(ti.remaining)<=CFG.stopTol){
+      S.stopT+=dt;
+      if(S.stopT>=CFG.stopHold){
+        var acc2=Math.abs(ti.remaining);
+        var bonus=Math.round((1-acc2/CFG.stopTol)*50);
+        S.score=Math.max(20,100+bonus-S.viol*20);
+        S.money+=S.score; S.trips++; S.tripDone=true; S.v=0;
+        ev.push({t:'arrive',score:S.score,acc:acc2,viol:S.viol});
+      }
+    } else { S.stopT=0; }
+  }
+  return ev;
+}
+/*SIM_END*/
+
+/* =====================================================================
+   الحفظ المحلي: نسخة رئيسية + نسخة احتياطية + إصدار للبيانات
+   ===================================================================== */
+var SKEY='te3d_save_v2', BKEY='te3d_backup_v2', OLD_SKEY='te3d_save_v1', OLD_BKEY='te3d_backup_v1', SAVE_VER=2;
+function validSave(o){
+  if(!o||typeof o!=='object'||(o.ver!==1&&o.ver!==SAVE_VER)) return false;
+  var nums=['money','trips','dist','p'];
+  for(var i=0;i<nums.length;i++){ if(typeof o[nums[i]]!=='number'||!isFinite(o[nums[i]])) return false; }
+  if(o.dir!==1&&o.dir!==-1) return false;
+  if(o.target!==0&&o.target!==1) return false;
+  if(o.p<0||o.p>TRACK_LEN) return false;
+  return true;
+}
+function readKey(k){ try{ var s=localStorage.getItem(k); if(!s) return null; var o=JSON.parse(s); return validSave(o)?o:null; }catch(e){ return null; } }
+function loadSave(){
+  var main=readKey(SKEY), msg='';
+  if(main) return {data:main,msg:''};
+  var hadMain=false; try{ hadMain=!!localStorage.getItem(SKEY); }catch(e){}
+  var bak=readKey(BKEY);
+  if(bak){
+    try{ localStorage.setItem(SKEY,JSON.stringify(bak)); }catch(e){}
+    return {data:bak,msg:'ملف الحفظ كان تالفًا — تم استرجاع النسخة الاحتياطية.'};
+  }
+  // ترحيل حفظ v1 دون حذف مفاتيح النسخة القديمة
+  var old=readKey(OLD_SKEY), oldBak=readKey(OLD_BKEY);
+  if(old||oldBak){
+    var legacy=old||oldBak;
+    legacy.ver=SAVE_VER;
+    try{ localStorage.setItem(SKEY,JSON.stringify(legacy)); localStorage.setItem(BKEY,JSON.stringify(legacy)); }catch(e){}
+    return {data:legacy,msg:'تم ترحيل حفظ النسخة السابقة بأمان.'};
+  }
+  if(hadMain) msg='ملف الحفظ تالف ولا توجد نسخة احتياطية — بدأت لعبة جديدة.';
+  return {data:null,msg:msg};
+}
+
+/* ---------- تحميل Three.js: محليًا أولًا ثم CDN (v0.5) ---------- */
+function loadThree(ok,fail){
+  var s=document.createElement('script');
+  s.src='three.min.js';
+  s.onload=ok;
+  s.onerror=function(){
+    var t=document.createElement('script');
+    t.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    t.onload=ok; t.onerror=fail;
+    document.head.appendChild(t);
+  };
+  document.head.appendChild(s);
+}
+
+function boot(){
+  if(typeof THREE==='undefined'){ fail(); return; }
+  $('loading').style.display='none';
+
+  var S=newState();
+  var I={thr:0,brk:0};
+  var settings={q:1,snd:true};
+  var mode='start';           // start | play | menu | done
+  var camMode='cab';          // cab | out
+  var hornOn=false;
+  var saveT=0;
+
+  /* ---------- تحميل التقدم ---------- */
+  var ld=loadSave();
+  if(ld.data){
+    S.money=ld.data.money; S.trips=ld.data.trips; S.dist=ld.data.dist;
+    S.p=ld.data.p; S.dir=ld.data.dir; S.target=ld.data.target;
+    settings.q=(ld.data.q===0||ld.data.q===1||ld.data.q===2||ld.data.q===3)?ld.data.q:1;
+    settings.snd=ld.data.snd!==false;
+  }
+  $('loadMsg').textContent=ld.msg;
+  function saveGame(showMsg){
+    var data={ver:SAVE_VER,money:S.money,trips:S.trips,dist:S.dist,p:S.p,dir:S.dir,target:S.target,q:settings.q,snd:settings.snd};
+    try{
+      var cur=localStorage.getItem(SKEY);
+      if(cur) localStorage.setItem(BKEY,cur);
+      localStorage.setItem(SKEY,JSON.stringify(data));
+      if(showMsg) toast('تم الحفظ');
+    }catch(e){ toast('تعذّر الحفظ على هذا الجهاز'); }
+  }
+
+  /* ---------- المشهد ---------- */
+  var cv=$('c');
+  var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+  var scene=new THREE.Scene();
+  var SKY=0x9ec9e8;
+  scene.background=new THREE.Color(SKY);
+  scene.fog=new THREE.Fog(SKY,80,600);
+  var camera=new THREE.PerspectiveCamera(65,1,0.3,1600);
+  scene.add(camera);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x556655,0.95));
+  var sun=new THREE.DirectionalLight(0xfff2d6,0.8); sun.position.set(-60,120,40); scene.add(sun);
+
+  function mat(c){ return new THREE.MeshLambertMaterial({color:c}); }
+  function addBox(parent,w,h,l,c,x,y,z){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat(c)); m.position.set(x,y,z); parent.add(m); return m;
+  }
+  function labelTex(text,w,h,bg,fg,font){
+    var c=document.createElement('canvas'); c.width=w; c.height=h;
+    var x=c.getContext('2d'); x.fillStyle=bg; x.fillRect(0,0,w,h);
+    x.fillStyle=fg; x.font=font; x.textAlign='center'; x.textBaseline='middle';
+    try{ x.direction='rtl'; }catch(e){}
+    x.fillText(text,w/2,h/2+2);
+    return new THREE.CanvasTexture(c);
+  }
+  function limitTex(n){
+    var c=document.createElement('canvas'); c.width=128; c.height=128;
+    var x=c.getContext('2d');
+    x.fillStyle='#fff'; x.beginPath(); x.arc(64,64,62,0,Math.PI*2); x.fill();
+    x.strokeStyle='#d9442f'; x.lineWidth=14; x.beginPath(); x.arc(64,64,54,0,Math.PI*2); x.stroke();
+    x.fillStyle='#111'; x.font='bold 56px sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    x.fillText(String(n),64,68);
+    return new THREE.CanvasTexture(c);
+  }
+  // لوحة ثنائية الوجه: الأمامية يراها من يتجه نحو -z (p يزيد)، الخلفية للعكس
+  function signBoard(texFront,texBack,w,h){
+    var g=new THREE.Group();
+    var a=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texFront}));
+    a.position.z=0.03; g.add(a);
+    var b=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texBack}));
+    b.rotation.y=Math.PI; b.position.z=-0.03; g.add(b);
+    return g;
+  }
+
+  // الأرض
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(3200,3200),mat(0x6d8c58));
+  ground.rotation.x=-Math.PI/2; ground.position.set(0,0,-TRACK_LEN/2); scene.add(ground);
+  // الحصى والقضبان
+  var EXT=TRACK_LEN+60, ZC=-TRACK_LEN/2;
+  var ballast=new THREE.Mesh(new THREE.BoxGeometry(5.4,0.3,EXT),mat(0x7b7468)); ballast.position.set(0,0.15,ZC); scene.add(ballast);
+  [-0.72,0.72].forEach(function(x){
+    var r=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.2,EXT),mat(0xb8bec4)); r.position.set(x,0.42,ZC); scene.add(r);
+  });
+  // العوارض (instancing)
+  var NS=Math.floor(EXT/0.85);
+  var sleepers=new THREE.InstancedMesh(new THREE.BoxGeometry(2.7,0.14,0.34),mat(0x4a3a2c),NS);
+  sleepers.frustumCulled=false;
+  var dm=new THREE.Object3D();
+  for(var i=0;i<NS;i++){ dm.position.set(0,0.33,30-i*0.85); dm.updateMatrix(); sleepers.setMatrixAt(i,dm.matrix); }
+  sleepers.instanceMatrix.needsUpdate=true; scene.add(sleepers);
+
+  // المصدّات
+  [0,TRACK_LEN].forEach(function(p){
+    var g=new THREE.Group(); g.position.set(0,0,-p);
+    addBox(g,3.4,1.6,1.0,0xd9442f,0,1.1,0);
+    addBox(g,3.4,0.25,1.05,0xf5a533,0,1.6,0);
+    scene.add(g);
+  });
+
+  // المحطات
+  STATIONS.forEach(function(st){
+    var len=st.p1-st.p0, zc=-(st.p0+st.p1)/2;
+    var g=new THREE.Group(); g.position.set(0,0,zc);
+    addBox(g,5,1.0,len,0x9a9488,4.6,0.5,0);                  // الرصيف
+    addBox(g,0.5,0.15,len,0xf5a533,2.35,1.02,0);             // خط الأمان
+    addBox(g,8,6,28,0x2d4f6e,12.5,3,0);                      // المبنى
+    addBox(g,8.4,0.5,28.4,0x1f3a52,12.5,6.2,0);              // السقف
+    // مظلة الرصيف
+    addBox(g,4.2,0.25,len-10,0x1f3a52,4.9,5,0);
+    for(var k=-1;k<=1;k+=2){ addBox(g,0.25,4,0.25,0x1f3a52,6.6,3,k*(len/2-8)); }
+    var nm=new THREE.Mesh(new THREE.PlaneGeometry(14,2.6),new THREE.MeshBasicMaterial({map:labelTex(st.name,512,96,'#1f3a52','#f1ebe0','bold 54px sans-serif')}));
+    nm.rotation.y=-Math.PI/2; nm.position.set(8.4,4.4,0); g.add(nm);
+    scene.add(g);
+    // علامة التوقف عند نقطة وقوف المقدمة
+    var tex=labelTex('علامة التوقف',256,96,'#f5a533','#1a1205','bold 38px sans-serif');
+    var sb=signBoard(tex,tex,2.4,0.9); sb.position.set(2.6,2.9,-st.stopFront); scene.add(sb);
+    addBox(scene,0.14,1.9,0.14,0x333333,2.6,1.95,-st.stopFront);
+    var line=new THREE.Mesh(new THREE.BoxGeometry(5.2,0.03,0.5),new THREE.MeshBasicMaterial({color:0xf5a533}));
+    line.position.set(0,0.46,-st.stopFront); scene.add(line);
+  });
+
+  // لافتات حد السرعة عند حدود المناطق
+  [150,750].forEach(function(p){
+    var inc=limitKmh(p+1), dec=limitKmh(p-1);   // القادم لمن يزيد p / لمن ينقص p
+    var sb=signBoard(limitTex(inc),limitTex(dec),1.6,1.6);
+    sb.position.set(3.4,2.6,-p); scene.add(sb);
+    addBox(scene,0.12,2.6,0.12,0x555555,3.4,1.3,-p);
+  });
+
+  // الجبال البعيدة
+  var rnd=(function(){var s=7;return function(){s=(s*16807)%2147483647;return (s-1)/2147483646;};})();
+  for(var m=0;m<16;m++){
+    var side=(m%2?1:-1), r=70+rnd()*90, h=50+rnd()*90;
+    var mt=new THREE.Mesh(new THREE.ConeGeometry(r,h,5),new THREE.MeshBasicMaterial({color:0x7f97aa,fog:false}));
+    mt.position.set(side*(420+rnd()*350),h/2-2,-rnd()*TRACK_LEN*1.1+60);
+    scene.add(mt);
+  }
+  // الأشجار (instancing)
+  var NT=170;
+  var trees=new THREE.InstancedMesh(new THREE.ConeGeometry(2.2,7,6),mat(0x3f6b46),NT);
+  trees.frustumCulled=false;
+  var placed=0;
+  while(placed<NT){
+    var tz=-rnd()*TRACK_LEN, tx=(rnd()<0.5?-1:1)*(14+rnd()*110);
+    var tp=-tz;
+    if(Math.abs(tx)<40 && (tp<150||tp>750)) continue;   // لا أشجار قرب المحطات
+    var sc=0.8+rnd()*0.9;
+    dm.position.set(tx,3.5*sc,tz); dm.scale.set(sc,sc,sc); dm.updateMatrix();
+    trees.setMatrixAt(placed,dm.matrix); placed++;
+  }
+  dm.scale.set(1,1,1);
+  trees.instanceMatrix.needsUpdate=true; scene.add(trees);
+
+  /* ---------- القطار ---------- */
+  var trainG=new THREE.Group();
+  scene.add(trainG);
+  (function(){
+    // القاطرة: z من -22 إلى -8 (المقدمة عند z السالب)
+    addBox(trainG,3.0,1.0,14,0x242d38,0,1.15,-15);
+    addBox(trainG,3.0,2.6,14,0x3a5a78,0,2.95,-15);
+    addBox(trainG,3.04,0.3,14,0xf5a533,0,2.35,-15);
+    addBox(trainG,2.6,0.3,13,0x1b222b,0,4.4,-15);
+    addBox(trainG,2.4,0.9,0.1,0x10161d,0,3.7,-22.03);       // الزجاج الأمامي
+    var hl=new THREE.MeshBasicMaterial({color:0xfff3b0});
+    [-1,1].forEach(function(x){ var b=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.1),hl); b.position.set(x,1.9,-22.05); trainG.add(b); });
+    // العربتان
+    [0,15].forEach(function(zc){
+      addBox(trainG,3.0,0.9,14,0x242d38,0,1.1,zc);
+      addBox(trainG,3.0,2.6,14,0xe6e0d2,0,2.9,zc);
+      addBox(trainG,3.04,0.35,14,0x2d4f6e,0,2.3,zc);
+      addBox(trainG,3.06,0.7,12,0x1b222b,0,3.4,zc);
+      addBox(trainG,2.6,0.25,13,0x8a8f94,0,4.3,zc);
+    });
+    // المجنزرات (بوجيات)
+    [-19,-11,-3,3,11,19].forEach(function(z){ addBox(trainG,2.6,0.5,2.2,0x15191f,0,0.7,z); });
+  })();
+
+  /* ---------- الكابينة (تُرفق بالكاميرا) ---------- */
+  var cab=new THREE.Group(); camera.add(cab);
+  addBox(cab,2.6,0.55,0.8,0x141c26,0,-0.8,-1.0);
+  addBox(cab,2.6,0.05,0.82,0x2d4f6e,0,-0.51,-1.0);
+  addBox(cab,0.5,0.02,0.2,0xf5a533,0,-0.49,-0.92).material=new THREE.MeshBasicMaterial({color:0xf5a533});
+  addBox(cab,0.14,2.4,0.14,0x141c26,-1.35,0.1,-1.4);
+  addBox(cab,0.14,2.4,0.14,0x141c26,1.35,0.1,-1.4);
+  addBox(cab,3.0,0.14,0.5,0x141c26,0,0.64,-1.2);
+
+  /* ---------- الكاميرا ---------- */
+  var tmpV=new THREE.Vector3(), camOut=new THREE.Vector3(), look=new THREE.Vector3(), simT=0;
+  function syncTrain(){
+    trainG.position.set(0,0,-S.p);
+    trainG.rotation.y=S.dir>0?0:Math.PI;
+    trainG.updateMatrixWorld(true);
+  }
+  function applyCamMode(){
+    var cabOn=(camMode==='cab');
+    trainG.visible=!cabOn; cab.visible=cabOn;
+    $('bCam').textContent='الكاميرا: '+(cabOn?'كابينة':'خارجية');
+    if(!cabOn){ tmpV.set(7,8,TRAIN_L/2+16); trainG.localToWorld(tmpV); camOut.copy(tmpV); }
+  }
+  function updateCamera(dt){
+    simT+=dt; syncTrain();
+    if(camMode==='cab'){
+      tmpV.set(0,3.55,-TRAIN_L/2+3.2); trainG.localToWorld(tmpV);
+      camera.position.copy(tmpV);
+      camera.position.y+=Math.sin(simT*22)*0.012*Math.min(1,S.v/15);
+      camera.quaternion.copy(trainG.quaternion);
+    } else {
+      tmpV.set(7,8,TRAIN_L/2+16); trainG.localToWorld(tmpV);
+      camOut.lerp(tmpV,1-Math.exp(-3*dt));
+      camera.position.copy(camOut);
+      look.set(0,2.2,-8); trainG.localToWorld(look);
+      camera.lookAt(look);
+    }
+  }
+
+  /* ---------- الجودة وتغيير الحجم ---------- */
+  var QN=['منخفضة','متوسطة','عالية','ULTRA'];
+  function applyQuality(){
+    var pr=[0.6,0.75,0.9,Math.min(window.devicePixelRatio||1,1.15)][settings.q];
+    renderer.setPixelRatio(pr);
+    scene.fog.far=[350,500,700,850][settings.q];
+    trees.visible=settings.q>=1;
+    onResize();
+    $('mQ').textContent='الرسومات: '+QN[settings.q];
+  }
+  function onResize(){
+    var vv=window.visualViewport;
+    var w=Math.max(1,Math.round((vv&&vv.width)||document.documentElement.clientWidth||window.innerWidth));
+    var h=Math.max(1,Math.round((vv&&vv.height)||document.documentElement.clientHeight||window.innerHeight));
+    if(!isFinite(w)||!isFinite(h)) return;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+  var resizePending=false;
+  function scheduleResize(){ if(resizePending) return; resizePending=true; requestAnimationFrame(function(){ resizePending=false; onResize(); }); }
+  window.addEventListener('resize',scheduleResize);
+  window.addEventListener('orientationchange',scheduleResize);
+  if(window.visualViewport){ window.visualViewport.addEventListener('resize',scheduleResize); }
+
+  /* ---------- الصوت (مولَّد برمجيًا — لا ملفات) ---------- */
+  var AU={ctx:null};
+  function audioInit(){
+    if(AU.ctx) { if(AU.ctx.state==='suspended') AU.ctx.resume(); return; }
+    try{
+      var C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+      var ctx=new C(); AU.ctx=ctx;
+      AU.master=ctx.createGain(); AU.master.gain.value=settings.snd?0.6:0; AU.master.connect(ctx.destination);
+      AU.eng=ctx.createOscillator(); AU.eng.type='sawtooth';
+      var lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=240;
+      AU.engG=ctx.createGain(); AU.engG.gain.value=0;
+      AU.eng.connect(lp); lp.connect(AU.engG); AU.engG.connect(AU.master); AU.eng.start();
+      var len=ctx.sampleRate*2, buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
+      for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+      AU.noise=ctx.createBufferSource(); AU.noise.buffer=buf; AU.noise.loop=true;
+      AU.wf=ctx.createBiquadFilter(); AU.wf.type='bandpass'; AU.wf.frequency.value=300;
+      AU.wg=ctx.createGain(); AU.wg.gain.value=0;
+      AU.noise.connect(AU.wf); AU.wf.connect(AU.wg); AU.wg.connect(AU.master);
+      var hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=3500;
+      AU.bg=ctx.createGain(); AU.bg.gain.value=0;
+      AU.noise.connect(hp); hp.connect(AU.bg); AU.bg.connect(AU.master);
+      AU.noise.start();
+      AU.h1=ctx.createOscillator(); AU.h2=ctx.createOscillator();
+      AU.h1.type='square'; AU.h2.type='square'; AU.h1.frequency.value=311; AU.h2.frequency.value=370;
+      var hl=ctx.createBiquadFilter(); hl.type='lowpass'; hl.frequency.value=1400;
+      AU.hg=ctx.createGain(); AU.hg.gain.value=0;
+      AU.h1.connect(hl); AU.h2.connect(hl); hl.connect(AU.hg); AU.hg.connect(AU.master);
+      AU.h1.start(); AU.h2.start();
+    }catch(e){ AU.ctx=null; }
+  }
+  function audioUpdate(){
+    if(!AU.ctx) return;
+    var t=AU.ctx.currentTime, playing=(mode==='play'||mode==='done');
+    AU.master.gain.setTargetAtTime((settings.snd&&mode!=='menu'&&mode!=='start')?0.6:0,t,0.08);
+    AU.eng.frequency.setTargetAtTime(38+S.thr*26+S.v*1.1,t,0.1);
+    AU.engG.gain.setTargetAtTime(playing?(0.05+S.thr*0.12):0,t,0.1);
+    AU.wg.gain.setTargetAtTime(Math.min(0.25,S.v/30*0.25),t,0.1);
+    AU.wf.frequency.setTargetAtTime(150+S.v*14,t,0.1);
+    AU.bg.gain.setTargetAtTime((S.brk>0.25&&S.v>1.5)?Math.min(0.035,S.brk*0.03):0,t,0.1);
+    AU.hg.gain.setTargetAtTime(hornOn?0.12:0,t,0.03);
+  }
+  function beep(f,d){
+    if(!AU.ctx||!settings.snd) return;
+    try{
+      var o=AU.ctx.createOscillator(), g=AU.ctx.createGain(), t=AU.ctx.currentTime;
+      o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+d);
+      o.connect(g); g.connect(AU.master); o.start(t); o.stop(t+d+0.02);
+    }catch(e){}
+  }
+
+  /* ---------- واجهة المستخدم ---------- */
+  var toastTimer=null;
+  function toast(msg,ms){
+    var el=$('toast'); el.textContent=msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){ el.classList.remove('show'); },ms||2600);
+  }
+
+  function Lever(id,onChange){
+    var el=$(id), trk=el.querySelector('.trk'), fill=el.querySelector('.fill'), knob=el.querySelector('.knob'), valEl=el.querySelector('.val');
+    var val=0, dragging=false;
+    function set(v){
+      val=clamp(v,0,1);
+      fill.style.height=(val*100)+'%'; knob.style.bottom=(val*100)+'%';
+      valEl.textContent=Math.round(val*100)+'%';
+      onChange(val);
+    }
+    function fromEv(e){ var r=trk.getBoundingClientRect(); set(1-(e.clientY-r.top)/r.height); }
+    el.addEventListener('pointerdown',function(e){ dragging=true; try{ el.setPointerCapture(e.pointerId); }catch(x){} fromEv(e); e.preventDefault(); });
+    el.addEventListener('pointermove',function(e){ if(dragging){ fromEv(e); e.preventDefault(); } });
+    var end=function(){ dragging=false; };
+    el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end); el.addEventListener('lostpointercapture',end);
+    return {set:set,get:function(){return val;}};
+  }
+  var levT=Lever('levT',function(v){ I.thr=v; });
+  var levB=Lever('levB',function(v){ I.brk=v; });
+
+  var hornBtn=$('bHorn');
+  function hornDown(e){ hornOn=true; hornBtn.classList.add('on'); audioInit(); if(e) e.preventDefault(); }
+  function hornUp(){ hornOn=false; hornBtn.classList.remove('on'); }
+  hornBtn.addEventListener('pointerdown',hornDown);
+  hornBtn.addEventListener('pointerup',hornUp);
+  hornBtn.addEventListener('pointerleave',hornUp);
+  hornBtn.addEventListener('pointercancel',hornUp);
+
+  function toggleCam(){ camMode=(camMode==='cab')?'out':'cab'; applyCamMode(); }
+  $('bCam').addEventListener('click',toggleCam);
+
+  /* ملء الشاشة: اختياري، مع دعم المتصفحات التي لا توفر الواجهة */
+  function updateFullBtn(){
+    var active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+    $('bFull').textContent=active?'إنهاء ملء الشاشة':'ملء الشاشة';
+  }
+  function toggleFullscreen(){
+    var root=document.documentElement;
+    try{
+      if(document.fullscreenElement||document.webkitFullscreenElement){
+        var exit=document.exitFullscreen||document.webkitExitFullscreen;
+        if(exit) exit.call(document);
+      }else{
+        var request=root.requestFullscreen||root.webkitRequestFullscreen;
+        if(request) request.call(root);
+        else toast('ملء الشاشة غير مدعوم في هذا المتصفح');
+      }
+    }catch(e){ toast('تعذّر تفعيل ملء الشاشة'); }
+  }
+  $('bFull').addEventListener('click',toggleFullscreen);
+  document.addEventListener('fullscreenchange',updateFullBtn);
+  document.addEventListener('webkitfullscreenchange',updateFullBtn);
+
+  function updateGearBtn(){
+    var t=S.gear>0?'أمام':'خلف';
+    $('bGear').textContent='الاتجاه: '+t; $('gearTxt').textContent=(S.gear>0?'الاتجاه: أمام':'الاتجاه: خلف (حد 18 كم/س)');
+  }
+  function toggleGear(){
+    if(mode!=='play') return;
+    if(S.v>0.05||S.emg){ toast('أوقف القطار تمامًا قبل تغيير الاتجاه'); return; }
+    S.gear=-S.gear; updateGearBtn();
+    toast(S.gear>0?'الاتجاه: أمام':'الاتجاه: خلف');
+  }
+  $('bGear').addEventListener('click',toggleGear);
+
+  function emergency(){
+    if(mode!=='play') return;
+    if(S.v<0.05){ toast('القطار متوقف'); return; }
+    S.emg=true; levT.set(0); toast('فرملة طوارئ!'); beep(300,0.25);
+  }
+  $('bEmg').addEventListener('click',emergency);
+
+  function openMenu(){
+    if(mode!=='play') return;
+    mode='menu'; I.thr=0; I.brk=0; levT.set(0); levB.set(0);
+    refreshMenu(); $('menu').hidden=false; hornUp();
+  }
+  function closeMenu(){ $('menu').hidden=true; mode='play'; }
+  function refreshMenu(){
+    $('mMoney').textContent=S.money; $('mTrips').textContent=S.trips;
+    $('mDist').textContent=(S.dist/1000).toFixed(2)+' كم';
+    $('mSnd').textContent='الصوت: '+(settings.snd?'تشغيل':'إيقاف');
+    $('mQ').textContent='الرسومات: '+QN[settings.q];
+    $('mReset').textContent='تصفير التقدم';
+  }
+  $('bMenu').addEventListener('click',openMenu);
+  $('mResume').addEventListener('click',closeMenu);
+  $('mSave').addEventListener('click',function(){ saveGame(true); });
+
+  // تصدير الحفظ كملف مستقل يمكن الاحتفاظ به خارج المتصفح.
+  $('mExport').addEventListener('click',function(){
+    saveGame(false);
+    try{
+      var raw=localStorage.getItem(SKEY);
+      if(!raw){ toast('لا يوجد حفظ لتصديره'); return; }
+      var blob=new Blob([raw],{type:'application/json'});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');
+      a.href=url; a.download='train-empire-save-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); },1500);
+      toast('تم تجهيز ملف نسخة الحفظ');
+    }catch(e){ toast('تعذّر تصدير الحفظ على هذا المتصفح'); }
+  });
+
+  // لا نستبدل التقدم الحالي إلا بعد قراءة الملف والتحقق من بنيته وحدوده.
+  $('mImport').addEventListener('click',function(){ $('saveFile').click(); });
+  $('saveFile').addEventListener('change',function(){
+    var file=this.files&&this.files[0];
+    if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var imported=JSON.parse(String(reader.result||''));
+        if(!validSave(imported)){ toast('ملف الحفظ غير صالح — لم يتغير تقدمك'); return; }
+        var safe={
+          ver:SAVE_VER,
+          money:Math.max(0,imported.money),
+          trips:Math.max(0,Math.floor(imported.trips)),
+          dist:Math.max(0,imported.dist),
+          p:imported.p, dir:imported.dir, target:imported.target,
+          q:(imported.q===0||imported.q===1||imported.q===2||imported.q===3)?imported.q:1,
+          snd:imported.snd!==false
+        };
+        if(!confirm('سيتم استبدال التقدم الحالي بالنسخة المختارة. هل تريد المتابعة؟')) return;
+        saveGame(false);
+        var current=localStorage.getItem(SKEY);
+        if(current) localStorage.setItem(BKEY,current);
+        localStorage.setItem(SKEY,JSON.stringify(safe));
+        alert('تمت استعادة النسخة. ستُعاد اللعبة الآن لتحميل التقدم المستعاد.');
+        window.location.reload();
+      }catch(e){ toast('تعذرت قراءة الملف أو تخزينه — لم تكتمل الاستعادة'); }
+      finally{ $('saveFile').value=''; }
+    };
+    reader.onerror=function(){ toast('تعذرت قراءة ملف الحفظ'); $('saveFile').value=''; };
+    reader.readAsText(file);
+  });
+
+  $('mQ').addEventListener('click',function(){ settings.q=(settings.q+1)%4; applyQuality(); saveGame(false); });
+  $('mSnd').addEventListener('click',function(){ settings.snd=!settings.snd; refreshMenu(); saveGame(false); });
+  var resetArmed=false;
+  $('mReset').addEventListener('click',function(){
+    if(!resetArmed){ resetArmed=true; $('mReset').textContent='اضغط مرة أخرى للتأكيد';
+      setTimeout(function(){ resetArmed=false; if(mode==='menu') $('mReset').textContent='تصفير التقدم'; },3500); return; }
+    resetArmed=false;
+    var fresh=newState(); S.money=0; S.trips=0; S.dist=0; S.p=fresh.p; S.dir=1; S.gear=1; S.target=1; S.v=0; S.thr=0; S.brk=0; S.emg=false;
+    S.viol=0; S.tripDone=false; S.stopT=0; S.overT=0;
+    levT.set(0); levB.set(0); updateGearBtn(); saveGame(false); refreshMenu(); toast('تم تصفير التقدم');
+  });
+
+  $('dNext').addEventListener('click',function(){
+    swapCab(S); levT.set(0); updateGearBtn();
+    $('done').hidden=true; mode='play'; saveGame(false);
+    toast('تم تبديل الكابينة — الوجهة: '+STATIONS[S.target].name,3200);
+  });
+
+  $('goBtn').addEventListener('click',function(){
+    audioInit();
+    $('start').hidden=true; $('hud').hidden=false; mode='play';
+    levT.set(0); levB.set(0); applyCamMode(); updateGearBtn();
+    toast('الوجهة: '+STATIONS[S.target].name,3000);
+  });
+
+  // لوحة المفاتيح (للاختبار على الحاسوب)
+  window.addEventListener('keydown',function(e){
+    if(mode!=='play') { if(e.key==='Escape'&&mode==='menu') closeMenu(); return; }
+    var k=e.key;
+    if(mode==='play' && (k==='ArrowUp'||k==='ArrowDown'||k===' ')) e.preventDefault();
+    if(k==='w'||k==='ArrowUp') levT.set(levT.get()+0.1);
+    else if(k==='s'||k==='ArrowDown') levT.set(levT.get()-0.1);
+    else if(k==='e') levB.set(levB.get()+0.1);
+    else if(k==='q') levB.set(levB.get()-0.1);
+    else if(k==='c') toggleCam();
+    else if(k==='g') toggleGear();
+    else if(k==='h') hornDown();
+    else if(k===' ') emergency();
+    else if(k==='Escape') openMenu();
+  });
+  window.addEventListener('keyup',function(e){ if(e.key==='h') hornUp(); });
+
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ saveGame(false); if(mode==='play') openMenu(); hornUp(); }
+  });
+  window.addEventListener('pagehide',function(){ saveGame(false); hornUp(); });
+  window.addEventListener('beforeunload',function(){ saveGame(false); hornUp(); });
+
+  /* ---------- تحديث الواجهة ---------- */
+  var last={};
+  function setTxt(id,v,cls){
+    var key=id+'|'+v;
+    if(last[id]===v) return; last[id]=v; $(id).textContent=v;
+  }
+  function updateHUD(){
+    var kmh=Math.round(S.v*3.6);
+    var sign=S.dir*S.gear, lead=S.p+sign*TRAIN_L/2;
+    var lim=limitKmh(lead);
+    setTxt('spd',String(kmh)); setTxt('lim',String(lim)); setTxt('money',String(S.money));
+    var over=S.v>lim/3.6*1.05;
+    $('spd').classList.toggle('over',over);
+    $('warn').hidden=!over;
+    $('bThr').style.width=(S.thr*100).toFixed(0)+'%';
+    $('bBrk').style.width=(Math.max(S.brk,S.emg?1:0)*100).toFixed(0)+'%';
+    var ti=tripInfo(S), rem=ti.remaining, remEl=$('rem');
+    setTxt('tgtName',STATIONS[S.target].name);
+    if(S.tripDone){ setTxt('rem','تم'); remEl.className='good'; }
+    else if(rem<-CFG.stopTol){ setTxt('rem','تجاوزت '+Math.round(-rem)+' م'); remEl.className='bad'; }
+    else if(Math.abs(rem)<=CFG.stopTol){ setTxt('rem','قف الآن'); remEl.className='good'; }
+    else { setTxt('rem',Math.round(rem)+' م'); remEl.className=''; }
+  }
+
+  /* ---------- معالجة أحداث المحاكاة ---------- */
+  function handleEvents(ev){
+    for(var i=0;i<ev.length;i++){
+      var e=ev[i];
+      if(e.t==='buffer'){ S.money=Math.max(0,S.money-10); levT.set(0); toast('اصطدام بالمصدّ! تم إيقاف القطار (-10)',3000); beep(120,0.4); }
+      else if(e.t==='viol'){ toast('مخالفة سرعة (-20 من المكافأة)'); beep(520,0.15); }
+      else if(e.t==='emgclear'){ toast('توقف القطار — يمكنك المتابعة'); levB.set(0); }
+      else if(e.t==='arrive'){
+        mode='done'; levT.set(0); hornUp();
+        $('dTitle').textContent='وصلت إلى '+STATIONS[S.target].name;
+        $('dSub').textContent='رحلة رقم '+S.trips;
+        $('dAcc').textContent=e.acc.toFixed(1)+' م من العلامة';
+        $('dViol').textContent=e.viol; $('dScore').textContent='+'+e.score;
+        $('done').hidden=false; beep(880,0.3); saveGame(false);
+      }
+    }
+  }
+
+  /* ---------- الحلقة الرئيسية ---------- */
+  var lastT=performance.now();
+  function frame(now){
+    requestAnimationFrame(frame);
+    var dt=Math.min(0.05,Math.max(0,(now-lastT)/1000)); lastT=now;
+    if(mode==='play'){
+      handleEvents(stepSim(S,I,dt));
+      saveT+=dt; if(saveT>10){ saveT=0; saveGame(false); }
+    }
+    updateCamera(dt);
+    if(!$('hud').hidden) updateHUD();
+    audioUpdate();
+    renderer.render(scene,camera);
+  }
+
+  applyQuality();
+  syncTrain(); applyCamMode(); updateGearBtn();
+  $('start').hidden=false;
+  requestAnimationFrame(function(t){ lastT=t; frame(t); });
+}
+
+function fail(){
+  var l=$('loading');
+  l.innerHTML='تعذّر تحميل مكتبة Three.js.<br><br>ضع الملف <b>three.min.js</b> (الإصدار r128) بجانب اللعبة، أو تأكد من اتصال الإنترنت لتحميل المكتبة تلقائيًا.';
+}
+
+loadThree(function(){ try{ boot(); }catch(e){ var el=$('err'); el.style.display='block'; el.textContent='خطأ في التشغيل: '+e.message; } },fail);
+})();
+</script>
+</body>
+</html>
